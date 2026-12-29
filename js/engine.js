@@ -486,7 +486,7 @@ class GameEngine {
     const ctx = this.ctx;
     const { colors } = this.config;
 
-    ctx.fillStyle = colors.background;
+    ctx.fillStyle = this.levelData.background || colors.background;
     ctx.fillRect(0, 0, this.width, this.height);
 
     this.drawGrid(ctx);
