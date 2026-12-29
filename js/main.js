@@ -398,16 +398,35 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
+   * Completely restart the current level without affecting unlocked levels or saved progress.
+   */
+  function restartCurrentLevel() {
+    closePauseModal(false);
+    hideOutcomeModal();
+    closeConfirmModal(false);
+    engine.loadLevel(engine.levelNum);
+    engine.resize();
+    engine.start();
+    footerStatus.textContent = `Restarted \u2014 ${GAME_CONFIG.levels[engine.levelNum]?.name || `Level ${engine.levelNum}`}`;
+    toggleRunBtn.focus();
+  }
+
+  /**
    * Open the confirmation dialog before leaving an active game.
    */
   function requestLeaveGame() {
-    if (!inGameplay) {
+    if (!inGameplay || engine.outcome) {
       openMenu("mainMenu");
       return;
     }
-    resumeAfterCancel = engine.isRunning;
-    if (resumeAfterCancel) {
-      engine.pause();
+    if (isPauseOpen()) {
+      closePauseModal(false);
+      resumeAfterCancel = false;
+    } else {
+      resumeAfterCancel = engine.isRunning;
+      if (resumeAfterCancel) {
+        engine.pause();
+      }
     }
     confirmLeaveModal.classList.remove("hidden");
     cancelLeaveBtn.focus();
@@ -486,21 +505,14 @@ document.addEventListener("DOMContentLoaded", () => {
     closePauseModal(true);
   });
 
-  pauseRestartBtn.addEventListener("click", () => {
-    closePauseModal(false);
-    engine.reset();
-    engine.start();
-    toggleRunBtn.focus();
-  });
+  pauseRestartBtn.addEventListener("click", restartCurrentLevel);
 
   pauseMenuBtn.addEventListener("click", () => {
     closePauseModal(false);
     openMenu("mainMenu");
   });
 
-  resetBtn.addEventListener("click", () => {
-    engine.reset();
-  });
+  resetBtn.addEventListener("click", restartCurrentLevel);
 
   homeBtn.addEventListener("click", requestLeaveGame);
 
@@ -524,12 +536,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  restartLevelBtn.addEventListener("click", () => {
-    hideOutcomeModal();
-    engine.reset();
-    engine.start();
-    toggleRunBtn.focus();
-  });
+  restartLevelBtn.addEventListener("click", restartCurrentLevel);
 
   outcomeMenuBtn.addEventListener("click", () => {
     hideOutcomeModal();
