@@ -62,6 +62,7 @@ class GameEngine {
     this.adjacency = new Map();
     this.threats = [];
     this.particles = [];
+    this.rings = [];
 
     this.coreHp = 100;
     this.coreMaxHp = 100;
@@ -97,6 +98,8 @@ class GameEngine {
       hasFirewall: false,
       firewallHp: 0,
       firewallMaxHp: this.levelData.firewallHp,
+      nodeHp: 3,
+      nodeMaxHp: 3,
       hitFlash: 0,
     }));
 
@@ -119,6 +122,7 @@ class GameEngine {
 
     this.threats = [];
     this.particles = [];
+    this.rings = [];
     this.coreMaxHp = this.levelData.coreHp;
     this.coreHp = this.levelData.coreHp;
     this.coreFlash = 0;
@@ -268,6 +272,7 @@ class GameEngine {
     }
 
     this.updateParticles(dt);
+    this.updateRings(dt);
 
     if (this.outcome) return;
 
@@ -312,15 +317,27 @@ class GameEngine {
     }
   }
 
+  /**
+   * Pick the next connected node, preferring unprotected nodes over firewalled ones.
+   * @param {string} nodeId
+   */
+  chooseNextTarget(nodeId) {
+    const nextOptions = this.adjacency.get(nodeId) || [];
+    if (nextOptions.length === 0) return null;
+
+    const unprotected = nextOptions.filter((n) => !n.hasFirewall);
+    const pool = unprotected.length > 0 ? unprotected : nextOptions;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   spawnThreat() {
     const sources = this.nodes.filter((n) => n.type === "source");
     if (sources.length === 0) return;
 
     const startNode = sources[Math.floor(Math.random() * sources.length)];
-    const nextOptions = this.adjacency.get(startNode.id) || [];
-    if (nextOptions.length === 0) return;
+    const targetNode = this.chooseNextTarget(startNode.id);
+    if (!targetNode) return;
 
-    const targetNode = nextOptions[Math.floor(Math.random() * nextOptions.length)];
     this.threats.push({
       from: startNode,
       to: targetNode,
@@ -331,6 +348,7 @@ class GameEngine {
 
   updateThreats(dt) {
     const remaining = [];
+    const hitRadius = Math.max(12, this.cellSize * 0.35);
 
     for (const threat of this.threats) {
       const fromPos = this.getNodeScreenPos(threat.from);
@@ -340,19 +358,25 @@ class GameEngine {
 
       threat.progress += (pixelsPerSec * dt) / segLength;
 
-      if (threat.progress >= 1) {
+      const curX = fromPos.x + (toPos.x - fromPos.x) * Math.min(1, threat.progress);
+      const curY = fromPos.y + (toPos.y - fromPos.y) * Math.min(1, threat.progress);
+      const distToTarget = Math.hypot(toPos.x - curX, toPos.y - curY);
+
+      if (threat.progress >= 1 || distToTarget <= hitRadius) {
         const arrivedNode = threat.to;
 
-        // Firewall intercepts and destroys the threat
+        // Protected node (Firewall) resists the attack
         if (arrivedNode.type === "relay" && arrivedNode.hasFirewall) {
           arrivedNode.firewallHp -= 1;
           arrivedNode.hitFlash = 1;
           this.score += 100;
+          this.spawnRing(toPos.x, toPos.y, "#4ade80", hitRadius * 1.6);
           this.spawnBurst(toPos.x, toPos.y, "#4ade80", 10);
 
           if (arrivedNode.firewallHp <= 0) {
             arrivedNode.hasFirewall = false;
             arrivedNode.firewallHp = 0;
+            this.spawnRing(toPos.x, toPos.y, "#fbbf24", hitRadius * 2.1);
             this.spawnBurst(toPos.x, toPos.y, "#fbbf24", 12);
           }
 
@@ -364,6 +388,7 @@ class GameEngine {
         if (arrivedNode.type === "core") {
           this.coreHp = Math.max(0, this.coreHp - this.levelData.threatDamage);
           this.coreFlash = 1;
+          this.spawnRing(toPos.x, toPos.y, "#fb7185", hitRadius * 2.2);
           this.spawnBurst(toPos.x, toPos.y, "#fb7185", 14);
           this.emitStats();
 
@@ -375,11 +400,19 @@ class GameEngine {
           continue;
         }
 
-        // Otherwise hop to next connected node
-        const nextOptions = this.adjacency.get(arrivedNode.id) || [];
-        if (nextOptions.length > 0) {
+        // Unprotected relay node takes damage from the cyber attack
+        if (arrivedNode.type === "relay" && !arrivedNode.hasFirewall) {
+          arrivedNode.nodeHp = Math.max(0, arrivedNode.nodeHp - 1);
+          arrivedNode.hitFlash = 1;
+          this.spawnRing(toPos.x, toPos.y, "#fb7185", hitRadius * 1.7);
+          this.spawnBurst(toPos.x, toPos.y, "#fb7185", 8);
+        }
+
+        // Continue hopping to the next connected node
+        const nextNode = this.chooseNextTarget(arrivedNode.id);
+        if (nextNode) {
           threat.from = arrivedNode;
-          threat.to = nextOptions[Math.floor(Math.random() * nextOptions.length)];
+          threat.to = nextNode;
           threat.progress = 0;
           remaining.push(threat);
         }
@@ -389,6 +422,31 @@ class GameEngine {
     }
 
     this.threats = remaining;
+  }
+
+  spawnRing(x, y, color, maxRadius) {
+    this.rings.push({
+      x,
+      y,
+      color,
+      radius: 6,
+      maxRadius,
+      life: 0.4,
+      maxLife: 0.4,
+    });
+  }
+
+  updateRings(dt) {
+    const alive = [];
+    for (const ring of this.rings) {
+      ring.life -= dt;
+      if (ring.life > 0) {
+        const progress = 1 - ring.life / ring.maxLife;
+        ring.radius = 6 + (ring.maxRadius - 6) * progress;
+        alive.push(ring);
+      }
+    }
+    this.rings = alive;
   }
 
   spawnBurst(x, y, color, count) {
@@ -433,6 +491,7 @@ class GameEngine {
     this.drawEdges(ctx);
     this.drawThreats(ctx);
     this.drawNodes(ctx);
+    this.drawRings(ctx);
     this.drawParticles(ctx);
 
     if (this.outcome) {
@@ -627,6 +686,19 @@ class GameEngine {
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = this.config.colors.threatColor;
       ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawRings(ctx) {
+    ctx.save();
+    for (const ring of this.rings) {
+      ctx.globalAlpha = Math.max(0, ring.life / ring.maxLife);
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
     }
     ctx.restore();
   }
