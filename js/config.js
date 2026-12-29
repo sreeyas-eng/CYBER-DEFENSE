@@ -72,6 +72,7 @@ const GAME_CONFIG = {
     2: {
       name: "Level 2 - Advanced Defense",
       background: "#0a0f22",
+      timeLimit: 90,
       coreHp: 100,
       firewallBudget: 4,
       firewallHp: 4,

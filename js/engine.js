@@ -79,6 +79,8 @@ class GameEngine {
     this.spawnedInWave = 0;
     this.spawnTimer = 0.8;
     this.wavePauseTimer = 0;
+    this.timeRemaining =
+      typeof this.levelData.timeLimit === "number" ? this.levelData.timeLimit : null;
     this.outcome = null; // null | "victory" | "defeat"
 
     // Bind handlers once
@@ -144,6 +146,8 @@ class GameEngine {
     this.spawnedInWave = 0;
     this.spawnTimer = 0.8;
     this.wavePauseTimer = 0;
+    this.timeRemaining =
+      typeof this.levelData.timeLimit === "number" ? this.levelData.timeLimit : null;
     this.outcome = null;
     this.elapsedTime = 0;
     this.hoveredNode = null;
@@ -288,6 +292,20 @@ class GameEngine {
     this.updateBlockers(dt);
 
     if (this.outcome) return;
+
+    // 0. Countdown timer (for timed levels such as Level 2 and Level 3)
+    if (this.timeRemaining !== null) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      if (this.timeRemaining <= 0) {
+        this.outcome = "defeat";
+        this.emitStats();
+        if (this.callbacks.onDefeat) {
+          this.callbacks.onDefeat(this.levelNum);
+        }
+        this.pause();
+        return;
+      }
+    }
 
     // 1. Spawn threat waves
     this.updateSpawner(dt);
@@ -988,6 +1006,7 @@ class GameEngine {
         firewallBudget: this.levelData.firewallBudget,
         wave: this.wave,
         totalWaves: this.levelData.totalWaves,
+        timeRemaining: this.timeRemaining,
         selectedNode: this.selectedNode
           ? {
               label: this.selectedNode.label,

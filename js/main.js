@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("gameCanvas");
   const sectorValue = document.getElementById("sectorValue");
   const waveValue = document.getElementById("waveValue");
+  const timeValue = document.getElementById("timeValue");
   const coreValue = document.getElementById("coreValue");
   const firewallValue = document.getElementById("firewallValue");
   const scoreValue = document.getElementById("scoreValue");
@@ -165,7 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize game engine (starts paused behind the main menu)
   const engine = new GameEngine(canvas, GAME_CONFIG, {
-    onStats({ running, fps, score, coreHp, firewallsLeft, firewallBudget, wave, totalWaves, selectedNode, feedback }) {
+    onStats({ running, fps, score, coreHp, firewallsLeft, firewallBudget, wave, totalWaves, timeRemaining, selectedNode, feedback }) {
       statusValue.textContent = running ? "RUNNING" : "PAUSED";
       statusValue.style.color = running ? "#22c55e" : "#f59e0b";
       fpsValue.textContent = String(fps);
@@ -174,6 +175,14 @@ document.addEventListener("DOMContentLoaded", () => {
       coreValue.style.color = (coreHp ?? 100) <= 35 ? "#f87171" : "#00e5ff";
       firewallValue.textContent = `${firewallsLeft ?? 0}/${firewallBudget ?? 3}`;
       waveValue.textContent = `${wave ?? 1}/${totalWaves ?? 3}`;
+      if (timeRemaining === null || timeRemaining === undefined) {
+        timeValue.textContent = "\u221E";
+        timeValue.style.color = "#00e5ff";
+      } else {
+        const secs = Math.ceil(timeRemaining);
+        timeValue.textContent = `${secs}s`;
+        timeValue.style.color = secs <= 15 ? "#f87171" : "#fbbf24";
+      }
       toggleRunBtn.textContent = running ? "Pause" : "Resume";
 
       if (inGameplay) {
