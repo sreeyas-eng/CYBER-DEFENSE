@@ -651,25 +651,32 @@ class GameEngine {
     const { edgeBase, edgeActive } = this.config.colors;
     ctx.save();
 
-    for (const edge of this.edges) {
+    for (let i = 0; i < this.edges.length; i += 1) {
+      const edge = this.edges[i];
       const a = this.getNodeScreenPos(edge.from);
       const b = this.getNodeScreenPos(edge.to);
 
+      // Soft neon outer glow
+      ctx.shadowColor = "rgba(0, 229, 255, 0.55)";
+      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.strokeStyle = edgeBase;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      // Animated data pulse moving along each edge
-      const t = (this.elapsedTime * 0.65) % 1;
-      const px = a.x + (b.x - a.x) * t;
-      const py = a.y + (b.y - a.y) * t;
-      ctx.beginPath();
-      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = edgeActive;
-      ctx.fill();
+      // Dual animated data pulses traveling along the link
+      ctx.shadowBlur = 10;
+      for (let p = 0; p < 2; p += 1) {
+        const t = (this.elapsedTime * 0.55 + i * 0.13 + p * 0.5) % 1;
+        const px = a.x + (b.x - a.x) * t;
+        const py = a.y + (b.y - a.y) * t;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = edgeActive;
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -732,15 +739,27 @@ class GameEngine {
         ctx.lineWidth = isHovered ? 2.5 : 2;
         ctx.stroke();
 
-        // Draw firewall shield bar when active
+        // Rotating neon shield ring & integrity bar when firewall is active
         if (node.hasFirewall) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(this.elapsedTime * 1.4);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.18, 0, Math.PI * 2);
+          ctx.strokeStyle = node.hitFlash > 0 ? "#86efac" : "rgba(74, 222, 128, 0.72)";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([8, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
           const barW = radius * 1.6;
           const barH = 4;
           const pct = node.firewallHp / node.firewallMaxHp;
           ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-          ctx.fillRect(x - barW / 2, y - radius - 10, barW, barH);
+          ctx.fillRect(x - barW / 2, y - radius - 12, barW, barH);
           ctx.fillStyle = "#4ade80";
-          ctx.fillRect(x - barW / 2, y - radius - 10, barW * pct, barH);
+          ctx.fillRect(x - barW / 2, y - radius - 12, barW * pct, barH);
         }
       }
 
@@ -904,8 +923,10 @@ class GameEngine {
     ctx.save();
     for (const p of this.particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
       ctx.fill();
     }
