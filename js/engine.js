@@ -49,6 +49,9 @@ class GameEngine {
     // Input state
     this.hoveredCell = null;
     this.hoveredNode = null;
+    this.selectedNode = null;
+    this.feedbackMessage = "";
+    this.feedbackTimer = 0;
 
     // Current level & gameplay state
     this.levelNum = 1;
@@ -128,6 +131,9 @@ class GameEngine {
     this.outcome = null;
     this.elapsedTime = 0;
     this.hoveredNode = null;
+    this.selectedNode = null;
+    this.feedbackMessage = "";
+    this.feedbackTimer = 0;
 
     this.emitStats();
     this.render();
@@ -250,6 +256,13 @@ class GameEngine {
     this.elapsedTime += dt;
 
     if (this.coreFlash > 0) this.coreFlash = Math.max(0, this.coreFlash - dt * 2.5);
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+      if (this.feedbackTimer === 0) {
+        this.feedbackMessage = "";
+        this.emitStats();
+      }
+    }
     for (const node of this.nodes) {
       if (node.hitFlash > 0) node.hitFlash = Math.max(0, node.hitFlash - dt * 3);
     }
@@ -563,8 +576,17 @@ class GameEngine {
         }
       }
 
-      // Hover hint for relay nodes
-      if (isHovered && node.type === "relay") {
+      // Hover or selection ring for nodes
+      const isSelected = this.selectedNode && this.selectedNode.id === node.id;
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 1.38, 0, Math.PI * 2);
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (isHovered && node.type === "relay") {
         ctx.beginPath();
         ctx.arc(x, y, radius * 1.25, 0, Math.PI * 2);
         ctx.strokeStyle = this.config.colors.hoverRing;
@@ -572,11 +594,17 @@ class GameEngine {
         ctx.stroke();
       }
 
-      // Node label
+      // Node label and protection status
       ctx.font = "600 10px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillStyle = this.config.colors.hudText;
-      ctx.fillText(node.hasFirewall ? "FW" : node.label, x, y + radius + 14);
+      ctx.fillStyle = node.hasFirewall ? "#4ade80" : this.config.colors.hudText;
+      const statusText =
+        node.type === "relay"
+          ? node.hasFirewall
+            ? `FW ${node.firewallHp}/${node.firewallMaxHp}`
+            : node.label
+          : node.label;
+      ctx.fillText(statusText, x, y + radius + 14);
 
       ctx.restore();
     }
@@ -687,7 +715,17 @@ class GameEngine {
   }
 
   /**
-   * Click a relay node to deploy or remove a firewall.
+   * Show a temporary allocation feedback message in the HUD/footer.
+   * @param {string} msg
+   */
+  setFeedback(msg) {
+    this.feedbackMessage = msg;
+    this.feedbackTimer = 2.6;
+  }
+
+  /**
+   * Click a node to select it and allocate or remove limited firewall protection.
+   * Prevents invalid allocations on Gateway/Core nodes or when resources are empty.
    */
   onClick(event) {
     if (this.outcome) return;
@@ -697,20 +735,46 @@ class GameEngine {
     const y = event.clientY - rect.top;
     const node = this.findNodeAt(x, y);
 
-    if (!node || node.type !== "relay") return;
+    if (!node) {
+      this.selectedNode = null;
+      this.emitStats();
+      this.render();
+      return;
+    }
+
+    this.selectedNode = node;
+
+    if (node.type !== "relay") {
+      node.hitFlash = 1;
+      const role = node.type === "source" ? "Gateway" : "Cyber Core";
+      this.setFeedback(`Invalid allocation: cannot place Firewall on ${role} (${node.label}).`);
+      const pos = this.getNodeScreenPos(node);
+      this.spawnBurst(pos.x, pos.y, "#f87171", 6);
+      this.emitStats();
+      this.render();
+      return;
+    }
 
     if (node.hasFirewall) {
       // Remove firewall and refund budget slot
       node.hasFirewall = false;
       node.firewallHp = 0;
       this.firewallsLeft += 1;
+      this.setFeedback(`Removed Firewall from ${node.label}. Resources: ${this.firewallsLeft}/${this.levelData.firewallBudget}`);
     } else if (this.firewallsLeft > 0) {
       // Deploy new firewall
       node.hasFirewall = true;
       node.firewallHp = node.firewallMaxHp;
       this.firewallsLeft -= 1;
       const pos = this.getNodeScreenPos(node);
-      this.spawnBurst(pos.x, pos.y, "#00e5ff", 8);
+      this.spawnBurst(pos.x, pos.y, "#4ade80", 8);
+      this.setFeedback(`Firewall deployed on ${node.label} (PROTECTED). Remaining: ${this.firewallsLeft}/${this.levelData.firewallBudget}`);
+    } else {
+      // Prevent allocation when budget is exhausted
+      node.hitFlash = 1;
+      this.setFeedback(`No Firewall resources left! Remove one from a protected node first.`);
+      const pos = this.getNodeScreenPos(node);
+      this.spawnBurst(pos.x, pos.y, "#fbbf24", 6);
     }
 
     this.emitStats();
@@ -725,8 +789,19 @@ class GameEngine {
         score: this.score,
         coreHp: this.coreHp,
         firewallsLeft: this.firewallsLeft,
+        firewallBudget: this.levelData.firewallBudget,
         wave: this.wave,
         totalWaves: this.levelData.totalWaves,
+        selectedNode: this.selectedNode
+          ? {
+              label: this.selectedNode.label,
+              type: this.selectedNode.type,
+              hasFirewall: this.selectedNode.hasFirewall,
+              hp: this.selectedNode.firewallHp,
+              maxHp: this.selectedNode.firewallMaxHp,
+            }
+          : null,
+        feedback: this.feedbackMessage,
       });
     }
   }

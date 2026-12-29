@@ -157,16 +157,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize game engine (starts paused behind the main menu)
   const engine = new GameEngine(canvas, GAME_CONFIG, {
-    onStats({ running, fps, score, coreHp, firewallsLeft, wave, totalWaves }) {
+    onStats({ running, fps, score, coreHp, firewallsLeft, firewallBudget, wave, totalWaves, selectedNode, feedback }) {
       statusValue.textContent = running ? "RUNNING" : "PAUSED";
       statusValue.style.color = running ? "#22c55e" : "#f59e0b";
       fpsValue.textContent = String(fps);
       scoreValue.textContent = String(score ?? 0);
       coreValue.textContent = `${coreHp ?? 100}%`;
       coreValue.style.color = (coreHp ?? 100) <= 35 ? "#f87171" : "#00e5ff";
-      firewallValue.textContent = String(firewallsLeft ?? 0);
+      firewallValue.textContent = `${firewallsLeft ?? 0}/${firewallBudget ?? 3}`;
       waveValue.textContent = `${wave ?? 1}/${totalWaves ?? 3}`;
       toggleRunBtn.textContent = running ? "Pause" : "Resume";
+
+      if (inGameplay) {
+        if (feedback) {
+          footerStatus.textContent = feedback;
+        } else if (selectedNode) {
+          const state =
+            selectedNode.type === "relay"
+              ? selectedNode.hasFirewall
+                ? `PROTECTED (${selectedNode.hp}/${selectedNode.maxHp})`
+                : "UNPROTECTED"
+              : selectedNode.type.toUpperCase();
+          footerStatus.textContent = `Node ${selectedNode.label}: ${state}  |  Firewalls: ${firewallsLeft}/${firewallBudget}`;
+        }
+      }
     },
     onPointerMove(cell) {
       pointerValue.textContent = cell
