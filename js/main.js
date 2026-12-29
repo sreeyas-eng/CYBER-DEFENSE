@@ -11,6 +11,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Game HUD & canvas elements
   const canvas = document.getElementById("gameCanvas");
   const sectorValue = document.getElementById("sectorValue");
+  const waveValue = document.getElementById("waveValue");
+  const coreValue = document.getElementById("coreValue");
+  const firewallValue = document.getElementById("firewallValue");
+  const scoreValue = document.getElementById("scoreValue");
   const statusValue = document.getElementById("statusValue");
   const fpsValue = document.getElementById("fpsValue");
   const gridValue = document.getElementById("gridValue");
@@ -153,10 +157,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize game engine (starts paused behind the main menu)
   const engine = new GameEngine(canvas, GAME_CONFIG, {
-    onStats({ running, fps }) {
+    onStats({ running, fps, score, coreHp, firewallsLeft, wave, totalWaves }) {
       statusValue.textContent = running ? "RUNNING" : "PAUSED";
       statusValue.style.color = running ? "#22c55e" : "#f59e0b";
       fpsValue.textContent = String(fps);
+      scoreValue.textContent = String(score ?? 0);
+      coreValue.textContent = `${coreHp ?? 100}%`;
+      coreValue.style.color = (coreHp ?? 100) <= 35 ? "#f87171" : "#00e5ff";
+      firewallValue.textContent = String(firewallsLeft ?? 0);
+      waveValue.textContent = `${wave ?? 1}/${totalWaves ?? 3}`;
       toggleRunBtn.textContent = running ? "Pause" : "Resume";
     },
     onPointerMove(cell) {
@@ -164,12 +173,17 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `Cursor: ${cell.col}, ${cell.row}`
         : "Cursor: --, --";
     },
+    onVictory(levelNum) {
+      markLevelCompleted(levelNum);
+      footerStatus.textContent = `Victory \u2014 Level ${levelNum} Complete!`;
+    },
   });
 
   engine.resize();
   window.addEventListener("resize", engine.handleResize);
   canvas.addEventListener("mousemove", engine.handleMouseMove);
   canvas.addEventListener("mouseleave", engine.handleMouseLeave);
+  canvas.addEventListener("click", engine.handleClick);
   engine.emitStats();
 
   // Subtle animated cybersecurity network background for the menu
@@ -254,10 +268,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     inGameplay = true;
     sectorValue.textContent = String(levelNum).padStart(2, "0");
-    footerStatus.textContent = `Active \u2014 ${name}`;
+    footerStatus.textContent = `Active \u2014 ${name} (Click relay nodes to deploy/remove Firewalls)`;
     menuOverlay.classList.add("hidden");
     bgAnimation.stop();
-    engine.reset();
+    engine.loadLevel(levelNum);
     engine.resize();
     engine.start();
     toggleRunBtn.focus();

@@ -1,14 +1,16 @@
 /**
- * Core GameEngine handling the canvas lifecycle, responsive sizing,
- * main update/render loop, and basic input tracking.
+ * Core GameEngine handling the 2D Cyber Defense canvas lifecycle,
+ * connected network nodes, player firewall placement, threat waves,
+ * particle effects, and main update/render loop.
  */
 class GameEngine {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {typeof GAME_CONFIG} config
    * @param {object} [callbacks]
-   * @param {(state: { running: boolean, fps: number }) => void} [callbacks.onStats]
+   * @param {(state: object) => void} [callbacks.onStats]
    * @param {(cell: { col: number, row: number } | null) => void} [callbacks.onPointerMove]
+   * @param {(levelNum: number) => void} [callbacks.onVictory]
    */
   constructor(canvas, config, callbacks = {}) {
     if (!canvas) {
@@ -35,7 +37,7 @@ class GameEngine {
     this.fpsTimer = 0;
     this.fps = 0;
 
-    // Viewport & grid metrics (updated on resize)
+    // Viewport & grid metrics
     this.width = 0;
     this.height = 0;
     this.cellSize = 0;
@@ -44,31 +46,105 @@ class GameEngine {
     this.boardWidth = 0;
     this.boardHeight = 0;
 
-    // Pointer hover state in grid coordinates
+    // Input state
     this.hoveredCell = null;
+    this.hoveredNode = null;
 
-    // Bind handlers once so they can be cleanly removed if needed
+    // Current level & gameplay state
+    this.levelNum = 1;
+    this.levelData = this.config.levels[1];
+    this.nodes = [];
+    this.nodeMap = new Map();
+    this.edges = [];
+    this.adjacency = new Map();
+    this.threats = [];
+    this.particles = [];
+
+    this.coreHp = 100;
+    this.coreMaxHp = 100;
+    this.coreFlash = 0;
+    this.score = 0;
+    this.firewallsLeft = 3;
+    this.wave = 1;
+    this.spawnedInWave = 0;
+    this.spawnTimer = 0.8;
+    this.wavePauseTimer = 0;
+    this.outcome = null; // null | "victory" | "defeat"
+
+    // Bind handlers once
     this.handleResize = this.resize.bind(this);
     this.handleMouseMove = this.onMouseMove.bind(this);
     this.handleMouseLeave = this.onMouseLeave.bind(this);
+    this.handleClick = this.onClick.bind(this);
     this.loop = this.loop.bind(this);
+
+    this.loadLevel(1);
   }
 
   /**
-   * Initialize canvas dimensions, event listeners, and start the loop.
+   * Load a level topology and reset all gameplay entities.
+   * @param {number} levelNum
+   */
+  loadLevel(levelNum) {
+    this.levelNum = this.config.levels[levelNum] ? levelNum : 1;
+    this.levelData = this.config.levels[this.levelNum];
+
+    this.nodes = this.levelData.nodes.map((n) => ({
+      ...n,
+      hasFirewall: false,
+      firewallHp: 0,
+      firewallMaxHp: this.levelData.firewallHp,
+      hitFlash: 0,
+    }));
+
+    this.nodeMap = new Map();
+    this.adjacency = new Map();
+    for (const node of this.nodes) {
+      this.nodeMap.set(node.id, node);
+      this.adjacency.set(node.id, []);
+    }
+
+    this.edges = [];
+    for (const [fromId, toId] of this.levelData.edges) {
+      const from = this.nodeMap.get(fromId);
+      const to = this.nodeMap.get(toId);
+      if (from && to) {
+        this.edges.push({ from, to });
+        this.adjacency.get(fromId).push(to);
+      }
+    }
+
+    this.threats = [];
+    this.particles = [];
+    this.coreMaxHp = this.levelData.coreHp;
+    this.coreHp = this.levelData.coreHp;
+    this.coreFlash = 0;
+    this.score = 0;
+    this.firewallsLeft = this.levelData.firewallBudget;
+    this.wave = 1;
+    this.spawnedInWave = 0;
+    this.spawnTimer = 0.8;
+    this.wavePauseTimer = 0;
+    this.outcome = null;
+    this.elapsedTime = 0;
+    this.hoveredNode = null;
+
+    this.emitStats();
+    this.render();
+  }
+
+  /**
+   * Initialize canvas sizing and event listeners, then start loop.
    */
   init() {
     this.resize();
     window.addEventListener("resize", this.handleResize);
     this.canvas.addEventListener("mousemove", this.handleMouseMove);
     this.canvas.addEventListener("mouseleave", this.handleMouseLeave);
-
+    this.canvas.addEventListener("click", this.handleClick);
     this.start();
   }
 
-  /**
-   * Start or resume the game loop.
-   */
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
@@ -77,9 +153,6 @@ class GameEngine {
     this.rafId = window.requestAnimationFrame(this.loop);
   }
 
-  /**
-   * Pause the game loop while keeping the last rendered frame visible.
-   */
   pause() {
     if (!this.isRunning) return;
     this.isRunning = false;
@@ -90,10 +163,8 @@ class GameEngine {
     this.emitStats();
   }
 
-  /**
-   * Toggle between running and paused states.
-   */
   toggleRun() {
+    if (this.outcome) return;
     if (this.isRunning) {
       this.pause();
     } else {
@@ -101,24 +172,17 @@ class GameEngine {
     }
   }
 
-  /**
-   * Reset simulation state and re-render cleanly.
-   */
   reset() {
-    this.elapsedTime = 0;
+    this.loadLevel(this.levelNum);
     this.frameCount = 0;
     this.fpsTimer = 0;
     this.fps = 0;
-    this.hoveredCell = null;
-    if (this.callbacks.onPointerMove) {
-      this.callbacks.onPointerMove(null);
-    }
-    this.render();
     this.emitStats();
+    this.render();
   }
 
   /**
-   * Resize the canvas to match its container with devicePixelRatio scaling.
+   * Resize the canvas cleanly with devicePixelRatio scaling.
    */
   resize() {
     const rect = this.canvas.getBoundingClientRect();
@@ -129,11 +193,8 @@ class GameEngine {
 
     this.canvas.width = Math.floor(this.width * dpr);
     this.canvas.height = Math.floor(this.height * dpr);
-
-    // Draw using CSS pixel coordinates while keeping edges sharp on HiDPI screens
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Fit the logical grid inside the available canvas area
     const { cols, rows } = this.config.grid;
     const padding = 20;
     const maxCellW = (this.width - padding * 2) / cols;
@@ -149,9 +210,16 @@ class GameEngine {
   }
 
   /**
-   * Main requestAnimationFrame loop.
-   * @param {number} timestamp
+   * Convert a node's logical grid cell to canvas pixel center coordinates.
+   * @param {{ col: number, row: number }} node
    */
+  getNodeScreenPos(node) {
+    return {
+      x: this.boardOffsetX + (node.col + 0.5) * this.cellSize,
+      y: this.boardOffsetY + (node.row + 0.5) * this.cellSize,
+    };
+  }
+
   loop(timestamp) {
     if (!this.isRunning) return;
 
@@ -162,7 +230,6 @@ class GameEngine {
     this.update(deltaTime);
     this.render();
 
-    // Update FPS readout roughly twice per second
     this.frameCount += 1;
     this.fpsTimer += rawDelta;
     if (this.fpsTimer >= 0.5) {
@@ -176,11 +243,166 @@ class GameEngine {
   }
 
   /**
-   * Advance game state by deltaTime seconds.
-   * @param {number} deltaTime
+   * Advance game simulation: spawning, threat movement, collisions, particles.
+   * @param {number} dt
    */
-  update(deltaTime) {
-    this.elapsedTime += deltaTime;
+  update(dt) {
+    this.elapsedTime += dt;
+
+    if (this.coreFlash > 0) this.coreFlash = Math.max(0, this.coreFlash - dt * 2.5);
+    for (const node of this.nodes) {
+      if (node.hitFlash > 0) node.hitFlash = Math.max(0, node.hitFlash - dt * 3);
+    }
+
+    this.updateParticles(dt);
+
+    if (this.outcome) return;
+
+    // 1. Spawn threat waves
+    this.updateSpawner(dt);
+
+    // 2. Move threats along connected edges
+    this.updateThreats(dt);
+
+    // 3. Check victory condition
+    const allWavesSpawned =
+      this.wave >= this.levelData.totalWaves &&
+      this.spawnedInWave >= this.levelData.threatsPerWave;
+    if (allWavesSpawned && this.threats.length === 0 && this.coreHp > 0) {
+      this.outcome = "victory";
+      this.score += this.coreHp * 2;
+      this.emitStats();
+      if (this.callbacks.onVictory) {
+        this.callbacks.onVictory(this.levelNum);
+      }
+      this.pause();
+    }
+  }
+
+  updateSpawner(dt) {
+    if (this.spawnedInWave < this.levelData.threatsPerWave) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnThreat();
+        this.spawnedInWave += 1;
+        this.spawnTimer = this.levelData.spawnInterval;
+      }
+    } else if (this.wave < this.levelData.totalWaves && this.threats.length === 0) {
+      this.wavePauseTimer += dt;
+      if (this.wavePauseTimer >= 1.2) {
+        this.wave += 1;
+        this.spawnedInWave = 0;
+        this.wavePauseTimer = 0;
+        this.spawnTimer = 0.6;
+        this.emitStats();
+      }
+    }
+  }
+
+  spawnThreat() {
+    const sources = this.nodes.filter((n) => n.type === "source");
+    if (sources.length === 0) return;
+
+    const startNode = sources[Math.floor(Math.random() * sources.length)];
+    const nextOptions = this.adjacency.get(startNode.id) || [];
+    if (nextOptions.length === 0) return;
+
+    const targetNode = nextOptions[Math.floor(Math.random() * nextOptions.length)];
+    this.threats.push({
+      from: startNode,
+      to: targetNode,
+      progress: 0,
+      speed: this.levelData.threatSpeed * (0.9 + Math.random() * 0.25),
+    });
+  }
+
+  updateThreats(dt) {
+    const remaining = [];
+
+    for (const threat of this.threats) {
+      const fromPos = this.getNodeScreenPos(threat.from);
+      const toPos = this.getNodeScreenPos(threat.to);
+      const segLength = Math.max(1, Math.hypot(toPos.x - fromPos.x, toPos.y - fromPos.y));
+      const pixelsPerSec = threat.speed * this.cellSize;
+
+      threat.progress += (pixelsPerSec * dt) / segLength;
+
+      if (threat.progress >= 1) {
+        const arrivedNode = threat.to;
+
+        // Firewall intercepts and destroys the threat
+        if (arrivedNode.type === "relay" && arrivedNode.hasFirewall) {
+          arrivedNode.firewallHp -= 1;
+          arrivedNode.hitFlash = 1;
+          this.score += 100;
+          this.spawnBurst(toPos.x, toPos.y, "#4ade80", 10);
+
+          if (arrivedNode.firewallHp <= 0) {
+            arrivedNode.hasFirewall = false;
+            arrivedNode.firewallHp = 0;
+            this.spawnBurst(toPos.x, toPos.y, "#fbbf24", 12);
+          }
+
+          this.emitStats();
+          continue;
+        }
+
+        // Threat reached the Cyber Core
+        if (arrivedNode.type === "core") {
+          this.coreHp = Math.max(0, this.coreHp - this.levelData.threatDamage);
+          this.coreFlash = 1;
+          this.spawnBurst(toPos.x, toPos.y, "#fb7185", 14);
+          this.emitStats();
+
+          if (this.coreHp <= 0) {
+            this.outcome = "defeat";
+            this.emitStats();
+            this.pause();
+          }
+          continue;
+        }
+
+        // Otherwise hop to next connected node
+        const nextOptions = this.adjacency.get(arrivedNode.id) || [];
+        if (nextOptions.length > 0) {
+          threat.from = arrivedNode;
+          threat.to = nextOptions[Math.floor(Math.random() * nextOptions.length)];
+          threat.progress = 0;
+          remaining.push(threat);
+        }
+      } else {
+        remaining.push(threat);
+      }
+    }
+
+    this.threats = remaining;
+  }
+
+  spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 35 + Math.random() * 75;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+      });
+    }
+  }
+
+  updateParticles(dt) {
+    const alive = [];
+    for (const p of this.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life > 0) alive.push(p);
+    }
+    this.particles = alive;
   }
 
   /**
@@ -190,29 +412,21 @@ class GameEngine {
     const ctx = this.ctx;
     const { colors } = this.config;
 
-    // 1. Clear background
     ctx.fillStyle = colors.background;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // 2. Draw tactical grid
     this.drawGrid(ctx);
-
-    // 3. Draw animated radar/scan line across the board
     this.drawScanLine(ctx);
+    this.drawEdges(ctx);
+    this.drawThreats(ctx);
+    this.drawNodes(ctx);
+    this.drawParticles(ctx);
 
-    // 4. Highlight hovered grid cell
-    if (this.hoveredCell) {
-      this.drawHoveredCell(ctx, this.hoveredCell.col, this.hoveredCell.row);
+    if (this.outcome) {
+      this.drawOutcomeOverlay(ctx);
     }
-
-    // 5. Draw central Cyber Core placeholder node
-    this.drawCoreNode(ctx);
   }
 
-  /**
-   * Draw the responsive strategy grid.
-   * @param {CanvasRenderingContext2D} ctx
-   */
   drawGrid(ctx) {
     const { cols, rows } = this.config.grid;
     const { gridLine, gridMajorLine } = this.config.colors;
@@ -220,7 +434,6 @@ class GameEngine {
     ctx.save();
     ctx.translate(this.boardOffsetX, this.boardOffsetY);
 
-    // Minor vertical and horizontal grid lines
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let c = 0; c <= cols; c += 1) {
@@ -236,18 +449,12 @@ class GameEngine {
     ctx.strokeStyle = gridLine;
     ctx.stroke();
 
-    // Board outer border
     ctx.strokeStyle = gridMajorLine;
     ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, this.boardWidth, this.boardHeight);
-
     ctx.restore();
   }
 
-  /**
-   * Subtle animated horizontal scan sweep to confirm the render loop is active.
-   * @param {CanvasRenderingContext2D} ctx
-   */
   drawScanLine(ctx) {
     const sweepPeriod = 5;
     const progress = (this.elapsedTime % sweepPeriod) / sweepPeriod;
@@ -259,72 +466,193 @@ class GameEngine {
     ctx.restore();
   }
 
-  /**
-   * Draw highlight rectangle for the grid cell currently under the cursor.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} col
-   * @param {number} row
-   */
-  drawHoveredCell(ctx, col, row) {
-    const x = this.boardOffsetX + col * this.cellSize;
-    const y = this.boardOffsetY + row * this.cellSize;
-
+  drawEdges(ctx) {
+    const { edgeBase, edgeActive } = this.config.colors;
     ctx.save();
-    ctx.fillStyle = this.config.colors.hoverCellFill;
-    ctx.strokeStyle = this.config.colors.hoverCellStroke;
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(x, y, this.cellSize, this.cellSize);
-    ctx.strokeRect(x + 1, y + 1, this.cellSize - 2, this.cellSize - 2);
+
+    for (const edge of this.edges) {
+      const a = this.getNodeScreenPos(edge.from);
+      const b = this.getNodeScreenPos(edge.to);
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = edgeBase;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Animated data pulse moving along each edge
+      const t = (this.elapsedTime * 0.65) % 1;
+      const px = a.x + (b.x - a.x) * t;
+      const py = a.y + (b.y - a.y) * t;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = edgeActive;
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
-  /**
-   * Draw a pulsing placeholder Cyber Core in the center of the board.
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  drawCoreNode(ctx) {
-    const centerX = this.boardOffsetX + this.boardWidth / 2;
-    const centerY = this.boardOffsetY + this.boardHeight / 2;
-    const pulse = 1 + Math.sin(this.elapsedTime * 3) * 0.08;
-    const baseRadius = Math.max(12, this.cellSize * 0.55);
+  drawNodes(ctx) {
+    const radius = Math.max(12, this.cellSize * 0.42);
+    const pulse = 1 + Math.sin(this.elapsedTime * 3.5) * 0.08;
+
+    for (const node of this.nodes) {
+      const { x, y } = this.getNodeScreenPos(node);
+      const isHovered = this.hoveredNode && this.hoveredNode.id === node.id;
+
+      ctx.save();
+
+      if (node.type === "core") {
+        // Core outer glow
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 1.5 * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle =
+          this.coreFlash > 0
+            ? `rgba(251, 113, 133, ${0.4 + this.coreFlash * 0.6})`
+            : this.config.colors.coreGlow;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = this.coreFlash > 0 ? "rgba(251, 113, 133, 0.35)" : "rgba(0, 229, 255, 0.16)";
+        ctx.fill();
+        ctx.strokeStyle = this.coreFlash > 0 ? "#fb7185" : this.config.colors.corePrimary;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.35 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = this.config.colors.coreInner;
+        ctx.fill();
+      } else if (node.type === "source") {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = this.config.colors.sourceFill;
+        ctx.fill();
+        ctx.strokeStyle = this.config.colors.sourceStroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        // Relay / Firewall node
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.9, 0, Math.PI * 2);
+        if (node.hasFirewall) {
+          ctx.fillStyle =
+            node.hitFlash > 0 ? "rgba(74, 222, 128, 0.5)" : this.config.colors.firewallFill;
+          ctx.strokeStyle = this.config.colors.firewallStroke;
+        } else {
+          ctx.fillStyle = this.config.colors.relayFill;
+          ctx.strokeStyle = isHovered ? this.config.colors.hoverRing : this.config.colors.relayStroke;
+        }
+        ctx.fill();
+        ctx.lineWidth = isHovered ? 2.5 : 2;
+        ctx.stroke();
+
+        // Draw firewall shield bar when active
+        if (node.hasFirewall) {
+          const barW = radius * 1.6;
+          const barH = 4;
+          const pct = node.firewallHp / node.firewallMaxHp;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.fillRect(x - barW / 2, y - radius - 10, barW, barH);
+          ctx.fillStyle = "#4ade80";
+          ctx.fillRect(x - barW / 2, y - radius - 10, barW * pct, barH);
+        }
+      }
+
+      // Hover hint for relay nodes
+      if (isHovered && node.type === "relay") {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 1.25, 0, Math.PI * 2);
+        ctx.strokeStyle = this.config.colors.hoverRing;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Node label
+      ctx.font = "600 10px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.colors.hudText;
+      ctx.fillText(node.hasFirewall ? "FW" : node.label, x, y + radius + 14);
+
+      ctx.restore();
+    }
+  }
+
+  drawThreats(ctx) {
+    ctx.save();
+    for (const threat of this.threats) {
+      const a = this.getNodeScreenPos(threat.from);
+      const b = this.getNodeScreenPos(threat.to);
+      const x = a.x + (b.x - a.x) * threat.progress;
+      const y = a.y + (b.y - a.y) * threat.progress;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = this.config.colors.threatGlow;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = this.config.colors.threatColor;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawParticles(ctx) {
+    ctx.save();
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawOutcomeOverlay(ctx) {
+    const isWin = this.outcome === "victory";
+    const title = isWin ? "SECTOR SECURED" : "CORE BREACHED";
+    const subtitle = isWin
+      ? `Score: ${this.score}  |  Next level unlocked! Use Home or Reset.`
+      : `Score: ${this.score}  |  Click Reset to defend again.`;
 
     ctx.save();
+    ctx.fillStyle = "rgba(3, 7, 18, 0.72)";
+    ctx.fillRect(0, 0, this.width, this.height);
 
-    // Outer glow ring
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, baseRadius * 1.45 * pulse, 0, Math.PI * 2);
-    ctx.strokeStyle = this.config.colors.coreGlow;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Main core octagon/circle
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, baseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
-    ctx.fill();
-    ctx.strokeStyle = this.config.colors.corePrimary;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Inner energy dot
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, baseRadius * 0.35 * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = this.config.colors.coreInner;
-    ctx.fill();
-
-    // Label below the core
-    ctx.font = "600 11px Consolas, monospace";
     ctx.textAlign = "center";
-    ctx.fillStyle = this.config.colors.hudText;
-    ctx.fillText("CORE ONLINE", centerX, centerY + baseRadius * 2.1);
+    ctx.font = "800 32px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = isWin ? "#4ade80" : "#f87171";
+    ctx.fillText(title, this.width / 2, this.height / 2 - 12);
 
+    ctx.font = "500 15px Consolas, monospace";
+    ctx.fillStyle = "#e6f1ff";
+    ctx.fillText(subtitle, this.width / 2, this.height / 2 + 22);
     ctx.restore();
   }
 
   /**
-   * Convert mouse pointer position to logical grid cell coordinates.
-   * @param {MouseEvent} event
+   * Find the closest node under the mouse pointer.
+   * @param {number} x
+   * @param {number} y
    */
+  findNodeAt(x, y) {
+    const hitRadius = Math.max(18, this.cellSize * 0.6);
+    for (const node of this.nodes) {
+      const pos = this.getNodeScreenPos(node);
+      if (Math.hypot(x - pos.x, y - pos.y) <= hitRadius) {
+        return node;
+      }
+    }
+    return null;
+  }
+
   onMouseMove(event) {
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
@@ -332,15 +660,11 @@ class GameEngine {
 
     const col = Math.floor((x - this.boardOffsetX) / this.cellSize);
     const row = Math.floor((y - this.boardOffsetY) / this.cellSize);
-
     const { cols, rows } = this.config.grid;
     const inBounds = col >= 0 && col < cols && row >= 0 && row < rows;
 
-    if (inBounds) {
-      this.hoveredCell = { col, row };
-    } else {
-      this.hoveredCell = null;
-    }
+    this.hoveredCell = inBounds ? { col, row } : null;
+    this.hoveredNode = this.findNodeAt(x, y);
 
     if (this.callbacks.onPointerMove) {
       this.callbacks.onPointerMove(this.hoveredCell);
@@ -351,11 +675,9 @@ class GameEngine {
     }
   }
 
-  /**
-   * Clear hovered cell when cursor leaves the canvas.
-   */
   onMouseLeave() {
     this.hoveredCell = null;
+    this.hoveredNode = null;
     if (this.callbacks.onPointerMove) {
       this.callbacks.onPointerMove(null);
     }
@@ -365,13 +687,46 @@ class GameEngine {
   }
 
   /**
-   * Push current engine status and FPS to the UI layer.
+   * Click a relay node to deploy or remove a firewall.
    */
+  onClick(event) {
+    if (this.outcome) return;
+
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const node = this.findNodeAt(x, y);
+
+    if (!node || node.type !== "relay") return;
+
+    if (node.hasFirewall) {
+      // Remove firewall and refund budget slot
+      node.hasFirewall = false;
+      node.firewallHp = 0;
+      this.firewallsLeft += 1;
+    } else if (this.firewallsLeft > 0) {
+      // Deploy new firewall
+      node.hasFirewall = true;
+      node.firewallHp = node.firewallMaxHp;
+      this.firewallsLeft -= 1;
+      const pos = this.getNodeScreenPos(node);
+      this.spawnBurst(pos.x, pos.y, "#00e5ff", 8);
+    }
+
+    this.emitStats();
+    this.render();
+  }
+
   emitStats() {
     if (this.callbacks.onStats) {
       this.callbacks.onStats({
         running: this.isRunning,
         fps: this.fps,
+        score: this.score,
+        coreHp: this.coreHp,
+        firewallsLeft: this.firewallsLeft,
+        wave: this.wave,
+        totalWaves: this.levelData.totalWaves,
       });
     }
   }
