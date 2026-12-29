@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber Defense — 2D Strategy Game</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>CYBER DEFENSE</h1>
+      </div>
+
+      <div class="hud-stats" aria-label="Game status">
+        <div class="stat">
+          <span class="stat-label">STATUS</span>
+          <span id="statusValue" class="stat-value">STANDBY</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">FPS</span>
+          <span id="fpsValue" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">GRID</span>
+          <span id="gridValue" class="stat-value">20x12</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
+        <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="viewport">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" aria-label="Cyber Defense game board"></canvas>
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <span>Engine Ready &mdash; Phase 1 Initial Structure</span>
+      <span id="pointerValue">Cursor: --, --</span>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
