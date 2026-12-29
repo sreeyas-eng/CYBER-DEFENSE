@@ -132,35 +132,59 @@
 
     <!-- Instructions Screen -->
     <section id="instructionsScreen" class="menu-screen" aria-labelledby="instructionsTitle">
-      <div class="menu-card panel-card">
+      <div class="menu-card panel-card instructions-card">
         <div class="panel-header">
           <h2 id="instructionsTitle" class="panel-title">INSTRUCTIONS</h2>
-          <p class="panel-subtitle">Mission briefing &amp; defense guidelines.</p>
+          <p class="panel-subtitle">Everything you need to know to defend the network.</p>
         </div>
 
-        <ul class="instructions-list">
-          <li>
-            <span class="step-badge">01</span>
-            <div>
-              <strong>Select a Sector</strong>
-              <p>Click <em>Play Game</em> or <em>Level Selection</em> to choose a network sector to protect.</p>
+        <div class="instructions-grid">
+          <article class="instruction-box">
+            <div class="instruction-head">
+              <span class="step-badge">01</span>
+              <strong>How to Play</strong>
             </div>
-          </li>
-          <li>
-            <span class="step-badge">02</span>
-            <div>
-              <strong>Monitor the Tactical Grid</strong>
-              <p>Hover over the 20&times;12 grid to inspect coordinates around the central Cyber Core.</p>
+            <p>Select an unlocked level to enter the tactical 20&times;12 grid. Defend the central Cyber Core from incoming attacks to clear the sector and unlock the next level.</p>
+          </article>
+
+          <article class="instruction-box">
+            <div class="instruction-head">
+              <span class="step-badge">02</span>
+              <strong>Firewall Allocation</strong>
             </div>
-          </li>
-          <li>
-            <span class="step-badge">03</span>
-            <div>
-              <strong>Control the Simulation</strong>
-              <p>Use <em>Pause / Resume</em> to control the loop, <em>Reset</em> to clear state, or <em>Menu</em> to return.</p>
+            <p>Deploy firewalls along vulnerable grid lanes around your core. Prioritize choke points and high-traffic routes to block intrusions before they spread.</p>
+          </article>
+
+          <article class="instruction-box">
+            <div class="instruction-head">
+              <span class="step-badge">03</span>
+              <strong>Network Protection</strong>
             </div>
-          </li>
-        </ul>
+            <p>Monitor core integrity and watch for advancing threats across the network. Keep defenses active and balanced so no single breach can compromise the core.</p>
+          </article>
+
+          <article class="instruction-box">
+            <div class="instruction-head">
+              <span class="step-badge">04</span>
+              <strong>Scoring</strong>
+            </div>
+            <p>Earn points for neutralizing threats, protecting the core without damage, and completing sectors efficiently. Higher difficulties grant greater point potential.</p>
+          </article>
+
+          <article class="instruction-box instruction-box-wide">
+            <div class="instruction-head">
+              <span class="step-badge">05</span>
+              <strong>Controls</strong>
+            </div>
+            <ul class="controls-list">
+              <li><kbd>Mouse Move</kbd><span>Inspect grid coordinates on the game board</span></li>
+              <li><kbd>Click</kbd><span>Select menus, launch levels, and use HUD controls</span></li>
+              <li><kbd>Tab</kbd> / <kbd>Enter</kbd><span>Navigate and activate buttons via keyboard</span></li>
+              <li><kbd>Esc</kbd><span>Go Back in menus, or prompt to leave active gameplay</span></li>
+              <li><kbd>Pause / Reset</kbd><span>Control the simulation loop from the top HUD bar</span></li>
+            </ul>
+          </article>
+        </div>
 
         <div class="panel-footer">
           <button id="instructionsBackBtn" class="menu-btn btn-back" type="button">
