@@ -5,6 +5,8 @@
  */
 document.addEventListener("DOMContentLoaded", () => {
   const PROGRESS_STORAGE_KEY = "cyberDefense.unlockedLevel";
+  const COMPLETED_STORAGE_KEY = "cyberDefense.completedLevels";
+  const MAX_LEVEL = 3;
 
   // Game HUD & canvas elements
   const canvas = document.getElementById("gameCanvas");
@@ -42,20 +44,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Persistent progress state (never reset by navigation)
   let unlockedLevel = loadUnlockedLevel();
+  let completedLevels = loadCompletedLevels();
   let currentScreen = "mainMenu";
   let screenHistory = [];
   let inGameplay = false;
   let resumeAfterCancel = false;
 
   /**
-   * Load unlocked sector progress safely from localStorage.
+   * Load unlocked level progress safely from localStorage.
+   * Level 1 is always available initially.
    * @returns {number}
    */
   function loadUnlockedLevel() {
     try {
       const saved = Number.parseInt(window.localStorage.getItem(PROGRESS_STORAGE_KEY), 10);
       if (Number.isFinite(saved) && saved >= 1) {
-        return saved;
+        return Math.min(saved, MAX_LEVEL);
       }
     } catch {
       // Ignore storage errors (e.g., private browsing restrictions)
@@ -64,18 +68,88 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Persist unlocked sector progress without overwriting higher progress.
-   * @param {number} level
+   * Load completed levels safely from localStorage.
+   * @returns {Set<number>}
    */
-  function saveUnlockedLevel(level) {
-    if (level <= unlockedLevel) return;
-    unlockedLevel = level;
+  function loadCompletedLevels() {
     try {
-      window.localStorage.setItem(PROGRESS_STORAGE_KEY, String(unlockedLevel));
+      const raw = window.localStorage.getItem(COMPLETED_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return new Set(parsed.filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL));
+        }
+      }
     } catch {
       // Ignore storage errors
     }
+    return new Set();
   }
+
+  /**
+   * Save completed levels and unlock the next sequential level.
+   * @param {number} levelNum
+   */
+  function markLevelCompleted(levelNum) {
+    completedLevels.add(levelNum);
+    if (levelNum + 1 > unlockedLevel && levelNum + 1 <= MAX_LEVEL) {
+      unlockedLevel = levelNum + 1;
+    }
+    try {
+      window.localStorage.setItem(PROGRESS_STORAGE_KEY, String(unlockedLevel));
+      window.localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify([...completedLevels]));
+    } catch {
+      // Ignore storage errors
+    }
+    renderLevelCards();
+  }
+
+  /**
+   * Update visual state, badges, and disabled state for all three level cards.
+   */
+  function renderLevelCards() {
+    levelCards.forEach((card) => {
+      const levelNum = Number.parseInt(card.dataset.level || "1", 10);
+      const statusBadge = card.querySelector(".level-status");
+      const ctaEl = card.querySelector(".level-cta");
+      const isCompleted = completedLevels.has(levelNum);
+      const isUnlocked = levelNum <= unlockedLevel;
+
+      card.classList.toggle("is-completed", isCompleted);
+      card.classList.toggle("is-locked", !isUnlocked);
+      card.disabled = !isUnlocked;
+      card.setAttribute("aria-disabled", String(!isUnlocked));
+
+      if (statusBadge) {
+        statusBadge.classList.remove("status-unlocked", "status-locked", "status-completed");
+        if (isCompleted) {
+          statusBadge.classList.add("status-completed");
+          statusBadge.textContent = "\u2713 COMPLETED";
+        } else if (isUnlocked) {
+          statusBadge.classList.add("status-unlocked");
+          statusBadge.textContent = "UNLOCKED";
+        } else {
+          statusBadge.classList.add("status-locked");
+          statusBadge.textContent = "\uD83D\uDD12 LOCKED";
+        }
+      }
+
+      if (ctaEl) {
+        if (isCompleted) {
+          ctaEl.textContent = "Replay Level \u2192";
+        } else if (isUnlocked) {
+          ctaEl.textContent = "Launch Level \u2192";
+        } else {
+          ctaEl.textContent = `Complete Level ${levelNum - 1}`;
+        }
+      }
+    });
+  }
+
+  renderLevelCards();
+
+  // Expose helper so future gameplay win conditions can unlock the next level
+  window.cyberDefenseCompleteLevel = markLevelCompleted;
 
   // Initialize game engine (starts paused behind the main menu)
   const engine = new GameEngine(canvas, GAME_CONFIG, {
@@ -174,7 +248,10 @@ document.addEventListener("DOMContentLoaded", () => {
    * @param {string} name
    */
   function launchLevel(levelNum, name) {
-    saveUnlockedLevel(Math.max(unlockedLevel, levelNum));
+    // Prevent entering locked levels
+    if (levelNum > unlockedLevel) {
+      return;
+    }
     inGameplay = true;
     sectorValue.textContent = String(levelNum).padStart(2, "0");
     footerStatus.textContent = `Active \u2014 ${name}`;
