@@ -1,8 +1,11 @@
 /**
- * Application entry point: wires the main menu, animated network background,
- * HUD controls, and GameEngine lifecycle.
+ * Application entry point: wires complete screen navigation (with history stack),
+ * persistent unlocked progress, leave-game confirmation, keyboard controls,
+ * animated network background, HUD controls, and the GameEngine lifecycle.
  */
 document.addEventListener("DOMContentLoaded", () => {
+  const PROGRESS_STORAGE_KEY = "cyberDefense.unlockedLevel";
+
   // Game HUD & canvas elements
   const canvas = document.getElementById("gameCanvas");
   const sectorValue = document.getElementById("sectorValue");
@@ -13,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const footerStatus = document.getElementById("footerStatus");
   const toggleRunBtn = document.getElementById("toggleRunBtn");
   const resetBtn = document.getElementById("resetBtn");
-  const openMenuBtn = document.getElementById("openMenuBtn");
+  const homeBtn = document.getElementById("homeBtn");
 
   // Menu overlay elements
   const menuOverlay = document.getElementById("menuOverlay");
@@ -23,11 +26,56 @@ document.addEventListener("DOMContentLoaded", () => {
   const levelSelectBtn = document.getElementById("levelSelectBtn");
   const instructionsBtn = document.getElementById("instructionsBtn");
   const exitBtn = document.getElementById("exitBtn");
-  const backButtons = document.querySelectorAll(".btn-back");
+  const levelBackBtn = document.getElementById("levelBackBtn");
+  const instructionsBackBtn = document.getElementById("instructionsBackBtn");
+  const exitBackBtn = document.getElementById("exitBackBtn");
+  const openScreenButtons = document.querySelectorAll("[data-open-screen]");
   const levelCards = document.querySelectorAll(".level-card");
+
+  // Confirmation modal elements
+  const confirmLeaveModal = document.getElementById("confirmLeaveModal");
+  const cancelLeaveBtn = document.getElementById("cancelLeaveBtn");
+  const confirmLeaveBtn = document.getElementById("confirmLeaveBtn");
 
   // Display configured grid size in HUD
   gridValue.textContent = `${GAME_CONFIG.grid.cols}x${GAME_CONFIG.grid.rows}`;
+
+  // Persistent progress state (never reset by navigation)
+  let unlockedLevel = loadUnlockedLevel();
+  let currentScreen = "mainMenu";
+  let screenHistory = [];
+  let inGameplay = false;
+  let resumeAfterCancel = false;
+
+  /**
+   * Load unlocked sector progress safely from localStorage.
+   * @returns {number}
+   */
+  function loadUnlockedLevel() {
+    try {
+      const saved = Number.parseInt(window.localStorage.getItem(PROGRESS_STORAGE_KEY), 10);
+      if (Number.isFinite(saved) && saved >= 1) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors (e.g., private browsing restrictions)
+    }
+    return 1;
+  }
+
+  /**
+   * Persist unlocked sector progress without overwriting higher progress.
+   * @param {number} level
+   */
+  function saveUnlockedLevel(level) {
+    if (level <= unlockedLevel) return;
+    unlockedLevel = level;
+    try {
+      window.localStorage.setItem(PROGRESS_STORAGE_KEY, String(unlockedLevel));
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   // Initialize game engine (starts paused behind the main menu)
   const engine = new GameEngine(canvas, GAME_CONFIG, {
@@ -55,13 +103,53 @@ document.addEventListener("DOMContentLoaded", () => {
   bgAnimation.start();
 
   /**
-   * Switch between screens inside the menu overlay.
-   * @param {string} screenId
+   * Check whether the leave-game confirmation modal is currently visible.
+   * @returns {boolean}
    */
-  function showScreen(screenId) {
+  function isConfirmOpen() {
+    return !confirmLeaveModal.classList.contains("hidden");
+  }
+
+  /**
+   * Focus the first visible button inside a given container for keyboard accessibility.
+   * @param {Element | null} container
+   */
+  function focusFirstControl(container) {
+    if (!container) return;
+    const target = container.querySelector("button:not(:disabled)");
+    if (target) {
+      window.setTimeout(() => target.focus(), 40);
+    }
+  }
+
+  /**
+   * Navigate to a menu screen while recording history so Back returns accurately.
+   * @param {string} screenId
+   * @param {boolean} [pushHistory=true]
+   */
+  function showScreen(screenId, pushHistory = true) {
+    if (pushHistory && currentScreen && currentScreen !== screenId) {
+      screenHistory.push(currentScreen);
+    }
+    currentScreen = screenId;
+
+    let activeEl = null;
     menuScreens.forEach((screen) => {
-      screen.classList.toggle("active", screen.id === screenId);
+      const isMatch = screen.id === screenId;
+      screen.classList.toggle("active", isMatch);
+      if (isMatch) activeEl = screen;
     });
+
+    focusFirstControl(activeEl);
+  }
+
+  /**
+   * Return to the previous screen in the navigation history stack.
+   * Never resets unlocked progress.
+   */
+  function goBack() {
+    const previous = screenHistory.pop() || "mainMenu";
+    showScreen(previous, false);
   }
 
   /**
@@ -69,58 +157,107 @@ document.addEventListener("DOMContentLoaded", () => {
    * @param {string} [screenId="mainMenu"]
    */
   function openMenu(screenId = "mainMenu") {
+    inGameplay = false;
+    closeConfirmModal(false);
     engine.pause();
-    showScreen(screenId);
+    screenHistory = [];
     menuOverlay.classList.remove("hidden");
+    showScreen(screenId, false);
     bgAnimation.start();
     footerStatus.textContent = "Engine Standby \u2014 Main Menu Active";
   }
 
   /**
    * Launch a selected level and hide the menu overlay.
-   * @param {string} level
+   * Preserves and updates unlocked progress without resetting it.
+   * @param {number} levelNum
    * @param {string} name
    */
-  function launchLevel(level, name) {
-    sectorValue.textContent = level.padStart(2, "0");
+  function launchLevel(levelNum, name) {
+    saveUnlockedLevel(Math.max(unlockedLevel, levelNum));
+    inGameplay = true;
+    sectorValue.textContent = String(levelNum).padStart(2, "0");
     footerStatus.textContent = `Active \u2014 ${name}`;
     menuOverlay.classList.add("hidden");
     bgAnimation.stop();
     engine.reset();
     engine.resize();
     engine.start();
+    toggleRunBtn.focus();
+  }
+
+  /**
+   * Open the confirmation dialog before leaving an active game.
+   */
+  function requestLeaveGame() {
+    if (!inGameplay) {
+      openMenu("mainMenu");
+      return;
+    }
+    resumeAfterCancel = engine.isRunning;
+    if (resumeAfterCancel) {
+      engine.pause();
+    }
+    confirmLeaveModal.classList.remove("hidden");
+    cancelLeaveBtn.focus();
+  }
+
+  /**
+   * Close the leave-game confirmation modal.
+   * @param {boolean} [shouldResume=true]
+   */
+  function closeConfirmModal(shouldResume = true) {
+    confirmLeaveModal.classList.add("hidden");
+    if (shouldResume && inGameplay && resumeAfterCancel) {
+      engine.start();
+    }
+    resumeAfterCancel = false;
+    if (shouldResume && inGameplay) {
+      homeBtn.focus();
+    }
   }
 
   // Main menu button handlers
   playGameBtn.addEventListener("click", () => {
-    showScreen("levelSelectScreen");
+    showScreen("levelSelectScreen", true);
   });
 
   levelSelectBtn.addEventListener("click", () => {
-    showScreen("levelSelectScreen");
+    showScreen("levelSelectScreen", true);
   });
 
   instructionsBtn.addEventListener("click", () => {
-    showScreen("instructionsScreen");
+    showScreen("instructionsScreen", true);
   });
 
   exitBtn.addEventListener("click", () => {
-    showScreen("exitScreen");
+    showScreen("exitScreen", true);
   });
 
-  // Back buttons return to target screen (mainMenu)
-  backButtons.forEach((btn) => {
+  // Back buttons return to the previous screen in history
+  levelBackBtn.addEventListener("click", goBack);
+  instructionsBackBtn.addEventListener("click", goBack);
+  exitBackBtn.addEventListener("click", () => {
+    screenHistory = [];
+    showScreen("mainMenu", false);
+  });
+
+  // Secondary screen-link buttons (e.g., Level Selection -> Instructions)
+  openScreenButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      showScreen(btn.dataset.target || "mainMenu");
+      const target = btn.dataset.openScreen;
+      if (target) {
+        showScreen(target, true);
+      }
     });
   });
 
   // Level cards launch the game on the chosen sector
   levelCards.forEach((card) => {
     card.addEventListener("click", () => {
-      const level = card.dataset.level || "1";
-      const name = card.dataset.name || `Sector ${level}`;
-      launchLevel(level, name);
+      const levelNum = Number.parseInt(card.dataset.level || "1", 10);
+      const name = card.dataset.name || `Sector ${levelNum}`;
+      launchLevel(levelNum, name);
     });
   });
 
@@ -133,8 +270,35 @@ document.addEventListener("DOMContentLoaded", () => {
     engine.reset();
   });
 
-  openMenuBtn.addEventListener("click", () => {
+  homeBtn.addEventListener("click", requestLeaveGame);
+
+  // Confirmation modal controls
+  cancelLeaveBtn.addEventListener("click", () => {
+    closeConfirmModal(true);
+  });
+
+  confirmLeaveBtn.addEventListener("click", () => {
     openMenu("mainMenu");
+  });
+
+  // Global keyboard navigation support (Escape for Back / Home confirmation)
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    event.preventDefault();
+    if (isConfirmOpen()) {
+      closeConfirmModal(true);
+      return;
+    }
+
+    if (inGameplay) {
+      requestLeaveGame();
+      return;
+    }
+
+    if (currentScreen !== "mainMenu") {
+      goBack();
+    }
   });
 });
 
@@ -175,7 +339,6 @@ function createNetworkBackground(canvas) {
     if (!running) return;
     ctx.clearRect(0, 0, width, height);
 
-    // Move nodes gently within bounds
     for (let i = 0; i < nodes.length; i += 1) {
       const n = nodes[i];
       n.x += n.vx;
@@ -185,14 +348,11 @@ function createNetworkBackground(canvas) {
       if (n.y < 0 || n.y > height) n.vy *= -1;
     }
 
-    // Draw connecting network links
     for (let i = 0; i < nodes.length; i += 1) {
       for (let j = i + 1; j < nodes.length; j += 1) {
         const a = nodes[i];
         const b = nodes[j];
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        const dist = Math.hypot(dx, dy);
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
 
         if (dist < LINK_DISTANCE) {
           const alpha = (1 - dist / LINK_DISTANCE) * 0.28;
@@ -206,7 +366,6 @@ function createNetworkBackground(canvas) {
       }
     }
 
-    // Draw glowing nodes
     for (let i = 0; i < nodes.length; i += 1) {
       const n = nodes[i];
       ctx.beginPath();

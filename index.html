@@ -85,9 +85,13 @@
         </div>
 
         <div class="panel-footer">
-          <button class="menu-btn btn-back" type="button" data-target="mainMenu">
+          <button id="levelBackBtn" class="menu-btn btn-back" type="button">
             <span class="btn-indicator" aria-hidden="true"></span>
-            <span class="btn-text">Back to Menu</span>
+            <span class="btn-text">&larr; Back</span>
+          </button>
+          <button class="menu-btn btn-inline" type="button" data-open-screen="instructionsScreen">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Instructions</span>
           </button>
         </div>
       </div>
@@ -126,9 +130,9 @@
         </ul>
 
         <div class="panel-footer">
-          <button class="menu-btn btn-back" type="button" data-target="mainMenu">
+          <button id="instructionsBackBtn" class="menu-btn btn-back" type="button">
             <span class="btn-indicator" aria-hidden="true"></span>
-            <span class="btn-text">Back to Menu</span>
+            <span class="btn-text">&larr; Back</span>
           </button>
         </div>
       </div>
@@ -143,13 +147,31 @@
         </div>
 
         <div class="panel-footer">
-          <button class="menu-btn menu-btn-primary btn-back" type="button" data-target="mainMenu">
+          <button id="exitBackBtn" class="menu-btn menu-btn-primary btn-back" type="button">
             <span class="btn-indicator" aria-hidden="true"></span>
-            <span class="btn-text">Return to Menu</span>
+            <span class="btn-text">&larr; Return to Menu</span>
           </button>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Leave Active Game Confirmation Modal -->
+  <div id="confirmLeaveModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmLeaveTitle">
+    <div class="menu-card confirm-card">
+      <h2 id="confirmLeaveTitle" class="panel-title">LEAVE ACTIVE GAME?</h2>
+      <p class="panel-subtitle">Your unlocked sector progress is saved, but the current simulation will be paused and you will return to the Main Menu.</p>
+      <div class="confirm-actions">
+        <button id="cancelLeaveBtn" class="menu-btn" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Stay in Game</span>
+        </button>
+        <button id="confirmLeaveBtn" class="menu-btn menu-btn-danger" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Leave to Home</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Game Shell -->
@@ -182,7 +204,7 @@
       <div class="controls">
         <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
         <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
-        <button id="openMenuBtn" class="btn btn-secondary" type="button">Menu</button>
+        <button id="homeBtn" class="btn btn-secondary" type="button" title="Return to Main Menu (Esc)">Home</button>
       </div>
     </header>
 
