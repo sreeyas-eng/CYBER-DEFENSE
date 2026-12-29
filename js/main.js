@@ -216,24 +216,37 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function showOutcomeModal(isWin, levelNum) {
-    outcomeTitle.textContent = isWin ? "VICTORY" : "CORE BREACHED";
+    const isFinalVictory = isWin && levelNum === MAX_LEVEL;
+    outcomeTitle.textContent = isFinalVictory
+      ? "CYBER WARFARE PREVENTED!"
+      : isWin
+        ? "VICTORY"
+        : "CORE BREACHED";
     outcomeTitle.classList.toggle("outcome-title-win", isWin);
     outcomeTitle.classList.toggle("outcome-title-lose", !isWin);
 
     if (isWin) {
-      outcomeSubtitle.textContent =
-        levelNum < MAX_LEVEL
-          ? `Level ${levelNum} complete! Level ${levelNum + 1} is now unlocked.`
-          : "All network sectors secured! Congratulations, Defender.";
+      outcomeSubtitle.textContent = isFinalVictory
+        ? "All three sectors defended. You neutralized the coordinated assault!"
+        : `Level ${levelNum} complete! Level ${levelNum + 1} is now unlocked.`;
       continueLevelBtn.style.display = "";
       const nextText = continueLevelBtn.querySelector(".btn-text");
       if (nextText) {
-        nextText.textContent =
-          levelNum < MAX_LEVEL ? `Continue to Level ${levelNum + 1}` : "Level Selection";
+        nextText.textContent = isFinalVictory
+          ? "Level Selection"
+          : `Continue to Level ${levelNum + 1}`;
+      }
+      const restartText = restartLevelBtn.querySelector(".btn-text");
+      if (restartText) {
+        restartText.textContent = isFinalVictory ? "Replay" : "Restart";
       }
     } else {
       outcomeSubtitle.textContent = "Your Cyber Core health reached 0%. Restart to try again.";
       continueLevelBtn.style.display = "none";
+      const restartText = restartLevelBtn.querySelector(".btn-text");
+      if (restartText) {
+        restartText.textContent = "Restart";
+      }
     }
 
     outcomeScore.textContent = String(engine.score);
