@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const waveValue = document.getElementById("waveValue");
   const timeValue = document.getElementById("timeValue");
   const coreValue = document.getElementById("coreValue");
+  const coreHealthBar = document.getElementById("coreHealthBar");
   const firewallValue = document.getElementById("firewallValue");
   const scoreValue = document.getElementById("scoreValue");
   const statusValue = document.getElementById("statusValue");
@@ -171,8 +172,21 @@ document.addEventListener("DOMContentLoaded", () => {
       statusValue.style.color = running ? "#22c55e" : "#f59e0b";
       fpsValue.textContent = String(fps);
       scoreValue.textContent = String(score ?? 0);
-      coreValue.textContent = `${coreHp ?? 100}%`;
-      coreValue.style.color = (coreHp ?? 100) <= 35 ? "#f87171" : "#00e5ff";
+      const hp = coreHp ?? 100;
+      coreValue.textContent = `${hp}%`;
+      if (coreHealthBar) {
+        coreHealthBar.style.width = `${Math.max(0, Math.min(100, hp))}%`;
+        if (hp <= 35) {
+          coreHealthBar.style.background = "linear-gradient(90deg, #ef4444 0%, #f87171 100%)";
+          coreValue.style.color = "#f87171";
+        } else if (hp <= 65) {
+          coreHealthBar.style.background = "linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%)";
+          coreValue.style.color = "#fbbf24";
+        } else {
+          coreHealthBar.style.background = "linear-gradient(90deg, #22c55e 0%, #4ade80 100%)";
+          coreValue.style.color = "#4ade80";
+        }
+      }
       firewallValue.textContent = `${firewallsLeft ?? 0}/${firewallBudget ?? 3}`;
       waveValue.textContent = `${wave ?? 1}/${totalWaves ?? 3}`;
       if (timeRemaining === null || timeRemaining === undefined) {

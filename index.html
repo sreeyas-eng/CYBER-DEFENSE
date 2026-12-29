@@ -273,7 +273,7 @@
 
       <div class="hud-stats" aria-label="Game status">
         <div class="stat">
-          <span class="stat-label">SECTOR</span>
+          <span class="stat-label">LEVEL</span>
           <span id="sectorValue" class="stat-value">01</span>
         </div>
         <div class="stat">
@@ -284,9 +284,14 @@
           <span class="stat-label">TIME</span>
           <span id="timeValue" class="stat-value">&infin;</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">CORE</span>
-          <span id="coreValue" class="stat-value">100%</span>
+        <div class="stat stat-health">
+          <span class="stat-label">NETWORK HEALTH</span>
+          <div class="health-bar-wrap">
+            <span id="coreValue" class="stat-value">100%</span>
+            <div class="hud-health-track" aria-hidden="true">
+              <div id="coreHealthBar" class="hud-health-fill"></div>
+            </div>
+          </div>
         </div>
         <div class="stat">
           <span class="stat-label">FIREWALLS</span>
