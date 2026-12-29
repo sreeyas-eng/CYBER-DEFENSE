@@ -27,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const homeBtn = document.getElementById("homeBtn");
   const musicToggleBtn = document.getElementById("musicToggleBtn");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+  const autoplayBtn = document.getElementById("autoplayBtn");
 
   // Audio system
   const sound = new SoundManager();
@@ -52,6 +53,13 @@ document.addEventListener("DOMContentLoaded", () => {
   sfxToggleBtn.addEventListener("click", () => {
     sound.toggleSfx();
     syncAudioButtons();
+  });
+
+  autoplayBtn.addEventListener("click", () => {
+    const enabled = engine.toggleAutoplay();
+    autoplayBtn.textContent = enabled ? "Autoplay: ON" : "Autoplay: OFF";
+    autoplayBtn.classList.toggle("btn-primary", enabled);
+    autoplayBtn.classList.toggle("btn-secondary", !enabled);
   });
 
   // Menu overlay elements

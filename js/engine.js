@@ -28,6 +28,8 @@ class GameEngine {
 
     // Loop state
     this.isRunning = false;
+    this.autoplay = false;
+    this.autoplayTimer = 0;
     this.rafId = null;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -292,6 +294,10 @@ class GameEngine {
     this.updateBlockers(dt);
 
     if (this.outcome) return;
+
+    if (this.autoplay) {
+      this.updateAutoplay(dt);
+    }
 
     // 0. Countdown timer (for timed levels such as Level 2 and Level 3)
     if (this.timeRemaining !== null) {
@@ -569,6 +575,56 @@ class GameEngine {
         color,
       });
     }
+  }
+
+  /**
+   * Toggle AI autoplay mode that automatically deploys firewalls on strategic nodes.
+   * @returns {boolean}
+   */
+  toggleAutoplay() {
+    this.autoplay = !this.autoplay;
+    this.autoplayTimer = 0;
+    if (this.autoplay) {
+      this.setFeedback("Autoplay ON: AI is managing firewall defense.");
+    } else {
+      this.setFeedback("Autoplay OFF: Manual control restored.");
+    }
+    this.emitStats();
+    return this.autoplay;
+  }
+
+  /**
+   * Smart AI firewall allocator: deploys available firewalls on the highest-priority
+   * unprotected relay nodes (closest to the Core and highest connectivity).
+   * @param {number} dt
+   */
+  updateAutoplay(dt) {
+    this.autoplayTimer -= dt;
+    if (this.autoplayTimer > 0 || this.firewallsLeft <= 0) return;
+
+    const candidates = this.nodes.filter((n) => n.type === "relay" && !n.hasFirewall);
+    if (candidates.length === 0) return;
+
+    // Score nodes: prefer closer to CORE (higher col) and more outgoing/incoming links
+    candidates.sort((a, b) => {
+      const aLinks = (this.adjacency.get(a.id) || []).length;
+      const bLinks = (this.adjacency.get(b.id) || []).length;
+      const scoreA = a.col * 2 + aLinks;
+      const scoreB = b.col * 2 + bLinks;
+      return scoreB - scoreA;
+    });
+
+    const target = candidates[0];
+    target.hasFirewall = true;
+    target.firewallHp = target.firewallMaxHp;
+    this.firewallsLeft -= 1;
+    this.selectedNode = target;
+    const pos = this.getNodeScreenPos(target);
+    if (this.callbacks.onSfx) this.callbacks.onSfx("deploy");
+    this.spawnBurst(pos.x, pos.y, "#00e5ff", 8);
+    this.setFeedback(`Autoplay deployed Firewall on ${target.label}.`);
+    this.autoplayTimer = 0.65;
+    this.emitStats();
   }
 
   updateParticles(dt) {
