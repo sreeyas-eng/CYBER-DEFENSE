@@ -38,10 +38,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const openScreenButtons = document.querySelectorAll("[data-open-screen]");
   const levelCards = document.querySelectorAll(".level-card");
 
-  // Confirmation modal elements
+  // Confirmation & Outcome modal elements
   const confirmLeaveModal = document.getElementById("confirmLeaveModal");
   const cancelLeaveBtn = document.getElementById("cancelLeaveBtn");
   const confirmLeaveBtn = document.getElementById("confirmLeaveBtn");
+  const outcomeModal = document.getElementById("outcomeModal");
+  const outcomeTitle = document.getElementById("outcomeTitle");
+  const outcomeSubtitle = document.getElementById("outcomeSubtitle");
+  const outcomeScore = document.getElementById("outcomeScore");
+  const outcomeHealth = document.getElementById("outcomeHealth");
+  const continueLevelBtn = document.getElementById("continueLevelBtn");
+  const restartLevelBtn = document.getElementById("restartLevelBtn");
+  const outcomeMenuBtn = document.getElementById("outcomeMenuBtn");
 
   // Display configured grid size in HUD
   gridValue.textContent = `${GAME_CONFIG.grid.cols}x${GAME_CONFIG.grid.rows}`;
@@ -190,8 +198,45 @@ document.addEventListener("DOMContentLoaded", () => {
     onVictory(levelNum) {
       markLevelCompleted(levelNum);
       footerStatus.textContent = `Victory \u2014 Level ${levelNum} Complete!`;
+      showOutcomeModal(true, levelNum);
+    },
+    onDefeat(levelNum) {
+      footerStatus.textContent = `Core Breached \u2014 Level ${levelNum} Failed.`;
+      showOutcomeModal(false, levelNum);
     },
   });
+
+  function showOutcomeModal(isWin, levelNum) {
+    outcomeTitle.textContent = isWin ? "VICTORY" : "CORE BREACHED";
+    outcomeTitle.classList.toggle("outcome-title-win", isWin);
+    outcomeTitle.classList.toggle("outcome-title-lose", !isWin);
+
+    if (isWin) {
+      outcomeSubtitle.textContent =
+        levelNum < MAX_LEVEL
+          ? `Level ${levelNum} complete! Level ${levelNum + 1} is now unlocked.`
+          : "All network sectors secured! Congratulations, Defender.";
+      continueLevelBtn.style.display = "";
+      const nextText = continueLevelBtn.querySelector(".btn-text");
+      if (nextText) {
+        nextText.textContent =
+          levelNum < MAX_LEVEL ? `Continue to Level ${levelNum + 1}` : "Level Selection";
+      }
+    } else {
+      outcomeSubtitle.textContent = "Your Cyber Core health reached 0%. Restart to try again.";
+      continueLevelBtn.style.display = "none";
+    }
+
+    outcomeScore.textContent = String(engine.score);
+    outcomeHealth.textContent = `${engine.coreHp}%`;
+    outcomeHealth.style.color = isWin ? "#4ade80" : "#f87171";
+    outcomeModal.classList.remove("hidden");
+    (isWin ? continueLevelBtn : restartLevelBtn).focus();
+  }
+
+  function hideOutcomeModal() {
+    outcomeModal.classList.add("hidden");
+  }
 
   engine.resize();
   window.addEventListener("resize", engine.handleResize);
@@ -261,6 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function openMenu(screenId = "mainMenu") {
     inGameplay = false;
     closeConfirmModal(false);
+    hideOutcomeModal();
     engine.pause();
     screenHistory = [];
     menuOverlay.classList.remove("hidden");
@@ -383,6 +429,29 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   confirmLeaveBtn.addEventListener("click", () => {
+    openMenu("mainMenu");
+  });
+
+  // Outcome modal controls (Continue / Restart / Main Menu)
+  continueLevelBtn.addEventListener("click", () => {
+    hideOutcomeModal();
+    const nextLevel = engine.levelNum + 1;
+    if (nextLevel <= MAX_LEVEL && GAME_CONFIG.levels[nextLevel]) {
+      launchLevel(nextLevel, GAME_CONFIG.levels[nextLevel].name);
+    } else {
+      openMenu("levelSelectScreen");
+    }
+  });
+
+  restartLevelBtn.addEventListener("click", () => {
+    hideOutcomeModal();
+    engine.reset();
+    engine.start();
+    toggleRunBtn.focus();
+  });
+
+  outcomeMenuBtn.addEventListener("click", () => {
+    hideOutcomeModal();
     openMenu("mainMenu");
   });
 

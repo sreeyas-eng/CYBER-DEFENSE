@@ -395,6 +395,9 @@ class GameEngine {
           if (this.coreHp <= 0) {
             this.outcome = "defeat";
             this.emitStats();
+            if (this.callbacks.onDefeat) {
+              this.callbacks.onDefeat(this.levelNum);
+            }
             this.pause();
           }
           continue;

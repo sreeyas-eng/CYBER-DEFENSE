@@ -231,6 +231,38 @@
     </div>
   </div>
 
+  <!-- Victory / Defeat Outcome Modal -->
+  <div id="outcomeModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="outcomeTitle">
+    <div class="menu-card confirm-card">
+      <h2 id="outcomeTitle" class="panel-title">SECTOR SECURED</h2>
+      <p id="outcomeSubtitle" class="panel-subtitle">Network defended successfully.</p>
+      <div class="outcome-stats">
+        <div class="outcome-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="outcomeScore" class="stat-value">0</span>
+        </div>
+        <div class="outcome-stat">
+          <span class="stat-label">NETWORK HEALTH</span>
+          <span id="outcomeHealth" class="stat-value">100%</span>
+        </div>
+      </div>
+      <div class="confirm-actions outcome-actions">
+        <button id="continueLevelBtn" class="menu-btn menu-btn-primary" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Continue</span>
+        </button>
+        <button id="restartLevelBtn" class="menu-btn" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Restart</span>
+        </button>
+        <button id="outcomeMenuBtn" class="menu-btn" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Main Menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Game Shell -->
   <div class="app-shell">
     <header class="top-bar">
