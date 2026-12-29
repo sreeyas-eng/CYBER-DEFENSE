@@ -7,6 +7,152 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <!-- Full-screen Menu & Overlay System -->
+  <div id="menuOverlay" class="menu-overlay" aria-label="Cyber Defense Menu">
+    <canvas id="menuBgCanvas" class="menu-bg-canvas" aria-hidden="true"></canvas>
+    <div class="menu-grid-fx" aria-hidden="true"></div>
+    <div class="menu-vignette" aria-hidden="true"></div>
+
+    <!-- Main Menu Screen -->
+    <section id="mainMenu" class="menu-screen active" aria-labelledby="gameTitle">
+      <div class="menu-card main-menu-card">
+        <div class="menu-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>SEC-OPS DEFENSE PROTOCOL v1.0</span>
+        </div>
+
+        <h1 id="gameTitle" class="game-title">
+          <span class="title-cyber">CYBER</span>
+          <span class="title-defense">DEFENSE</span>
+        </h1>
+        <p class="game-subtitle">Protect the core network. Neutralize every intrusion.</p>
+
+        <nav class="menu-actions" aria-label="Main menu actions">
+          <button id="playGameBtn" class="menu-btn menu-btn-primary" type="button">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Play Game</span>
+          </button>
+          <button id="levelSelectBtn" class="menu-btn" type="button">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Level Selection</span>
+          </button>
+          <button id="instructionsBtn" class="menu-btn" type="button">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Instructions</span>
+          </button>
+          <button id="exitBtn" class="menu-btn menu-btn-danger" type="button">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Exit</span>
+          </button>
+        </nav>
+
+        <div class="menu-footer-note">
+          <span>SYSTEM STATUS: <strong class="status-online">ONLINE</strong></span>
+          <span>ENCRYPTION: AES-256</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Selection Screen -->
+    <section id="levelSelectScreen" class="menu-screen" aria-labelledby="levelSelectTitle">
+      <div class="menu-card panel-card">
+        <div class="panel-header">
+          <h2 id="levelSelectTitle" class="panel-title">LEVEL SELECTION</h2>
+          <p class="panel-subtitle">Choose a network sector to defend.</p>
+        </div>
+
+        <div class="level-grid">
+          <button class="level-card" type="button" data-level="1" data-name="Sector 01: Firewall">
+            <span class="level-num">01</span>
+            <span class="level-name">Firewall</span>
+            <span class="level-diff diff-easy">EASY</span>
+          </button>
+          <button class="level-card" type="button" data-level="2" data-name="Sector 02: Proxy Node">
+            <span class="level-num">02</span>
+            <span class="level-name">Proxy Node</span>
+            <span class="level-diff diff-medium">MEDIUM</span>
+          </button>
+          <button class="level-card" type="button" data-level="3" data-name="Sector 03: Data Vault">
+            <span class="level-num">03</span>
+            <span class="level-name">Data Vault</span>
+            <span class="level-diff diff-hard">HARD</span>
+          </button>
+          <button class="level-card" type="button" data-level="4" data-name="Sector 04: Neural Core">
+            <span class="level-num">04</span>
+            <span class="level-name">Neural Core</span>
+            <span class="level-diff diff-expert">EXPERT</span>
+          </button>
+        </div>
+
+        <div class="panel-footer">
+          <button class="menu-btn btn-back" type="button" data-target="mainMenu">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Back to Menu</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instructions Screen -->
+    <section id="instructionsScreen" class="menu-screen" aria-labelledby="instructionsTitle">
+      <div class="menu-card panel-card">
+        <div class="panel-header">
+          <h2 id="instructionsTitle" class="panel-title">INSTRUCTIONS</h2>
+          <p class="panel-subtitle">Mission briefing &amp; defense guidelines.</p>
+        </div>
+
+        <ul class="instructions-list">
+          <li>
+            <span class="step-badge">01</span>
+            <div>
+              <strong>Select a Sector</strong>
+              <p>Click <em>Play Game</em> or <em>Level Selection</em> to choose a network sector to protect.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge">02</span>
+            <div>
+              <strong>Monitor the Tactical Grid</strong>
+              <p>Hover over the 20&times;12 grid to inspect coordinates around the central Cyber Core.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge">03</span>
+            <div>
+              <strong>Control the Simulation</strong>
+              <p>Use <em>Pause / Resume</em> to control the loop, <em>Reset</em> to clear state, or <em>Menu</em> to return.</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="panel-footer">
+          <button class="menu-btn btn-back" type="button" data-target="mainMenu">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Back to Menu</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit Screen -->
+    <section id="exitScreen" class="menu-screen" aria-labelledby="exitTitle">
+      <div class="menu-card panel-card exit-card">
+        <div class="panel-header">
+          <h2 id="exitTitle" class="panel-title">SESSION STANDBY</h2>
+          <p class="panel-subtitle">Thank you for defending the network. You may safely close this tab or return to the main menu.</p>
+        </div>
+
+        <div class="panel-footer">
+          <button class="menu-btn menu-btn-primary btn-back" type="button" data-target="mainMenu">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Return to Menu</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Game Shell -->
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
@@ -15,6 +161,10 @@
       </div>
 
       <div class="hud-stats" aria-label="Game status">
+        <div class="stat">
+          <span class="stat-label">SECTOR</span>
+          <span id="sectorValue" class="stat-value">01</span>
+        </div>
         <div class="stat">
           <span class="stat-label">STATUS</span>
           <span id="statusValue" class="stat-value">STANDBY</span>
@@ -32,6 +182,7 @@
       <div class="controls">
         <button id="toggleRunBtn" class="btn btn-primary" type="button">Pause</button>
         <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
+        <button id="openMenuBtn" class="btn btn-secondary" type="button">Menu</button>
       </div>
     </header>
 
@@ -42,7 +193,7 @@
     </main>
 
     <footer class="bottom-bar">
-      <span>Engine Ready &mdash; Phase 1 Initial Structure</span>
+      <span id="footerStatus">Engine Ready &mdash; Main Menu Active</span>
       <span id="pointerValue">Cursor: --, --</span>
     </footer>
   </div>
