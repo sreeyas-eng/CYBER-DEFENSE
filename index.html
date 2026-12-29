@@ -231,6 +231,28 @@
     </div>
   </div>
 
+  <!-- Pause Screen Modal -->
+  <div id="pauseModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="menu-card confirm-card">
+      <h2 id="pauseTitle" class="panel-title">GAME PAUSED</h2>
+      <p class="panel-subtitle">Enemies, timers, and simulation updates are paused.</p>
+      <div class="confirm-actions outcome-actions">
+        <button id="resumeGameBtn" class="menu-btn menu-btn-primary" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Resume</span>
+        </button>
+        <button id="pauseRestartBtn" class="menu-btn" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Restart</span>
+        </button>
+        <button id="pauseMenuBtn" class="menu-btn" type="button">
+          <span class="btn-indicator" aria-hidden="true"></span>
+          <span class="btn-text">Main Menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Victory / Defeat Outcome Modal -->
   <div id="outcomeModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="outcomeTitle">
     <div class="menu-card confirm-card">

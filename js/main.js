@@ -40,10 +40,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const openScreenButtons = document.querySelectorAll("[data-open-screen]");
   const levelCards = document.querySelectorAll(".level-card");
 
-  // Confirmation & Outcome modal elements
+  // Confirmation, Pause & Outcome modal elements
   const confirmLeaveModal = document.getElementById("confirmLeaveModal");
   const cancelLeaveBtn = document.getElementById("cancelLeaveBtn");
   const confirmLeaveBtn = document.getElementById("confirmLeaveBtn");
+  const pauseModal = document.getElementById("pauseModal");
+  const resumeGameBtn = document.getElementById("resumeGameBtn");
+  const pauseRestartBtn = document.getElementById("pauseRestartBtn");
+  const pauseMenuBtn = document.getElementById("pauseMenuBtn");
   const outcomeModal = document.getElementById("outcomeModal");
   const outcomeTitle = document.getElementById("outcomeTitle");
   const outcomeSubtitle = document.getElementById("outcomeSubtitle");
@@ -274,6 +278,25 @@ document.addEventListener("DOMContentLoaded", () => {
     outcomeModal.classList.add("hidden");
   }
 
+  function isPauseOpen() {
+    return !pauseModal.classList.contains("hidden");
+  }
+
+  function openPauseModal() {
+    if (!inGameplay || engine.outcome) return;
+    engine.pause();
+    pauseModal.classList.remove("hidden");
+    resumeGameBtn.focus();
+  }
+
+  function closePauseModal(shouldResume = true) {
+    pauseModal.classList.add("hidden");
+    if (shouldResume && inGameplay && !engine.outcome) {
+      engine.start();
+      toggleRunBtn.focus();
+    }
+  }
+
   engine.resize();
   window.addEventListener("resize", engine.handleResize);
   canvas.addEventListener("mousemove", engine.handleMouseMove);
@@ -342,6 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function openMenu(screenId = "mainMenu") {
     inGameplay = false;
     closeConfirmModal(false);
+    closePauseModal(false);
     hideOutcomeModal();
     engine.pause();
     screenHistory = [];
@@ -450,7 +474,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Game HUD controls
   toggleRunBtn.addEventListener("click", () => {
-    engine.toggleRun();
+    if (engine.isRunning) {
+      openPauseModal();
+    } else {
+      closePauseModal(true);
+    }
+  });
+
+  // Pause modal controls
+  resumeGameBtn.addEventListener("click", () => {
+    closePauseModal(true);
+  });
+
+  pauseRestartBtn.addEventListener("click", () => {
+    closePauseModal(false);
+    engine.reset();
+    engine.start();
+    toggleRunBtn.focus();
+  });
+
+  pauseMenuBtn.addEventListener("click", () => {
+    closePauseModal(false);
+    openMenu("mainMenu");
   });
 
   resetBtn.addEventListener("click", () => {
@@ -498,6 +543,11 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
     if (isConfirmOpen()) {
       closeConfirmModal(true);
+      return;
+    }
+
+    if (isPauseOpen()) {
+      closePauseModal(true);
       return;
     }
 
