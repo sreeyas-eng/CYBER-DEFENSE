@@ -361,20 +361,89 @@ class GameEngine {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  /**
+   * Choose an enemy archetype based on level difficulty.
+   * @returns {{ type: string, speedMult: number, dmgMult: number, fwWear: number, score: number, color: string, glow: string }}
+   */
+  pickEnemyType() {
+    const roll = Math.random();
+    if (this.levelNum === 3) {
+      if (roll < 0.35) {
+        return {
+          type: "runner",
+          speedMult: 1.45,
+          dmgMult: 0.7,
+          fwWear: 1,
+          score: 150,
+          color: "#fbbf24",
+          glow: "rgba(251, 191, 36, 0.45)",
+        };
+      }
+      if (roll < 0.65) {
+        return {
+          type: "breaker",
+          speedMult: 0.72,
+          dmgMult: 1.5,
+          fwWear: 2,
+          score: 250,
+          color: "#c084fc",
+          glow: "rgba(192, 132, 252, 0.5)",
+        };
+      }
+    } else if (this.levelNum === 2 && roll < 0.3) {
+      return {
+        type: "runner",
+        speedMult: 1.3,
+        dmgMult: 0.8,
+        fwWear: 1,
+        score: 150,
+        color: "#fbbf24",
+        glow: "rgba(251, 191, 36, 0.45)",
+      };
+    }
+
+    return {
+      type: "probe",
+      speedMult: 1.0,
+      dmgMult: 1.0,
+      fwWear: 1,
+      score: 100,
+      color: this.config.colors.threatColor,
+      glow: this.config.colors.threatGlow,
+    };
+  }
+
+  /**
+   * Spawn a threat from a gateway. On Level 3, every 3rd spawn launches a
+   * coordinated multi-gateway attack.
+   */
   spawnThreat() {
     const sources = this.nodes.filter((n) => n.type === "source");
     if (sources.length === 0) return;
 
-    const startNode = sources[Math.floor(Math.random() * sources.length)];
-    const targetNode = this.chooseNextTarget(startNode.id);
-    if (!targetNode) return;
+    const isCoordinated =
+      this.levelNum === 3 &&
+      this.spawnedInWave > 0 &&
+      this.spawnedInWave % 3 === 0 &&
+      sources.length >= 2;
 
-    this.threats.push({
-      from: startNode,
-      to: targetNode,
-      progress: 0,
-      speed: this.levelData.threatSpeed * (0.9 + Math.random() * 0.25),
-    });
+    const count = isCoordinated ? 2 : 1;
+    const shuffled = [...sources].sort(() => Math.random() - 0.5);
+
+    for (let i = 0; i < count; i += 1) {
+      const startNode = shuffled[i % shuffled.length];
+      const targetNode = this.chooseNextTarget(startNode.id);
+      if (!targetNode) continue;
+
+      const archetype = this.pickEnemyType();
+      this.threats.push({
+        from: startNode,
+        to: targetNode,
+        progress: 0,
+        speed: this.levelData.threatSpeed * archetype.speedMult * (0.94 + Math.random() * 0.14),
+        ...archetype,
+      });
+    }
   }
 
   updateThreats(dt) {
@@ -398,9 +467,9 @@ class GameEngine {
 
         // Protected node (Firewall) resists the attack
         if (arrivedNode.type === "relay" && arrivedNode.hasFirewall) {
-          arrivedNode.firewallHp -= 1;
+          arrivedNode.firewallHp -= threat.fwWear || 1;
           arrivedNode.hitFlash = 1;
-          this.score += 100;
+          this.score += threat.score || 100;
           this.spawnRing(toPos.x, toPos.y, "#4ade80", hitRadius * 1.6);
           this.spawnBurst(toPos.x, toPos.y, "#4ade80", 10);
 
@@ -417,7 +486,8 @@ class GameEngine {
 
         // Threat reached the Cyber Core
         if (arrivedNode.type === "core") {
-          this.coreHp = Math.max(0, this.coreHp - this.levelData.threatDamage);
+          const dmg = Math.round(this.levelData.threatDamage * (threat.dmgMult || 1));
+          this.coreHp = Math.max(0, this.coreHp - dmg);
           this.coreFlash = 1;
           this.spawnRing(toPos.x, toPos.y, "#fb7185", hitRadius * 2.2);
           this.spawnBurst(toPos.x, toPos.y, "#fb7185", 14);
@@ -715,16 +785,33 @@ class GameEngine {
       const b = this.getNodeScreenPos(threat.to);
       const x = a.x + (b.x - a.x) * threat.progress;
       const y = a.y + (b.y - a.y) * threat.progress;
+      const color = threat.color || this.config.colors.threatColor;
+      const glow = threat.glow || this.config.colors.threatGlow;
 
       ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
-      ctx.fillStyle = this.config.colors.threatGlow;
+      ctx.arc(x, y, threat.type === "breaker" ? 10 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
       ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = this.config.colors.threatColor;
-      ctx.fill();
+      ctx.fillStyle = color;
+      if (threat.type === "runner") {
+        // Fast diamond shape
+        ctx.beginPath();
+        ctx.moveTo(x, y - 6);
+        ctx.lineTo(x + 6, y);
+        ctx.lineTo(x, y + 6);
+        ctx.lineTo(x - 6, y);
+        ctx.closePath();
+        ctx.fill();
+      } else if (threat.type === "breaker") {
+        // Heavy square shape
+        ctx.fillRect(x - 5.5, y - 5.5, 11, 11);
+      } else {
+        // Standard probe circle
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
