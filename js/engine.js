@@ -63,6 +63,12 @@ class GameEngine {
     this.threats = [];
     this.particles = [];
     this.rings = [];
+    this.blockers = (this.levelData.blockers || []).map((b) => ({
+      ...b,
+      row: (b.minRow + b.maxRow) / 2,
+      radius: 0.45,
+      warningFlash: 0,
+    }));
 
     this.coreHp = 100;
     this.coreMaxHp = 100;
@@ -123,6 +129,12 @@ class GameEngine {
     this.threats = [];
     this.particles = [];
     this.rings = [];
+    this.blockers = (this.levelData.blockers || []).map((b) => ({
+      ...b,
+      row: (b.minRow + b.maxRow) / 2,
+      radius: 0.45,
+      warningFlash: 0,
+    }));
     this.coreMaxHp = this.levelData.coreHp;
     this.coreHp = this.levelData.coreHp;
     this.coreFlash = 0;
@@ -273,6 +285,7 @@ class GameEngine {
 
     this.updateParticles(dt);
     this.updateRings(dt);
+    this.updateBlockers(dt);
 
     if (this.outcome) return;
 
@@ -492,6 +505,7 @@ class GameEngine {
     this.drawGrid(ctx);
     this.drawScanLine(ctx);
     this.drawEdges(ctx);
+    this.drawBlockers(ctx);
     this.drawThreats(ctx);
     this.drawNodes(ctx);
     this.drawRings(ctx);
@@ -693,6 +707,77 @@ class GameEngine {
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = this.config.colors.threatColor;
       ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  updateBlockers(dt) {
+    for (const blocker of this.blockers) {
+      const range = (blocker.maxRow - blocker.minRow) / 2;
+      const mid = (blocker.minRow + blocker.maxRow) / 2;
+      blocker.row = mid + Math.sin(this.elapsedTime * blocker.speed + blocker.phase) * range;
+      if (blocker.warningFlash > 0) {
+        blocker.warningFlash = Math.max(0, blocker.warningFlash - dt * 3);
+      }
+
+      // Collision detection between moving blocker and traveling threats
+      const bx = this.boardOffsetX + (blocker.col + 0.5) * this.cellSize;
+      const by = this.boardOffsetY + (blocker.row + 0.5) * this.cellSize;
+      const hitDist = Math.max(16, this.cellSize * blocker.radius);
+
+      for (const threat of this.threats) {
+        const a = this.getNodeScreenPos(threat.from);
+        const b = this.getNodeScreenPos(threat.to);
+        const tx = a.x + (b.x - a.x) * threat.progress;
+        const ty = a.y + (b.y - a.y) * threat.progress;
+        if (Math.hypot(tx - bx, ty - by) <= hitDist) {
+          blocker.warningFlash = 1;
+          this.spawnRing(bx, by, "#fbbf24", hitDist * 1.6);
+        }
+      }
+    }
+  }
+
+  drawBlockers(ctx) {
+    if (this.blockers.length === 0) return;
+
+    ctx.save();
+    for (const blocker of this.blockers) {
+      const x = this.boardOffsetX + (blocker.col + 0.5) * this.cellSize;
+      const y = this.boardOffsetY + (blocker.row + 0.5) * this.cellSize;
+      const halfH = Math.max(14, this.cellSize * 0.52);
+      const halfW = 6;
+
+      // Visual warning lane line
+      ctx.beginPath();
+      ctx.moveTo(x, this.boardOffsetY + (blocker.minRow + 0.5) * this.cellSize);
+      ctx.lineTo(x, this.boardOffsetY + (blocker.maxRow + 0.5) * this.cellSize);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Pulsing warning halo when active/colliding
+      if (blocker.warningFlash > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, halfH * 1.4, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.4 + blocker.warningFlash * 0.5})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Blocker bar
+      ctx.fillStyle = blocker.warningFlash > 0 ? "#fde047" : "#f59e0b";
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(x - halfW, y - halfH, halfW * 2, halfH * 2);
+      ctx.strokeRect(x - halfW, y - halfH, halfW * 2, halfH * 2);
+
+      ctx.font = "700 9px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText("BLK", x, y - halfH - 6);
     }
     ctx.restore();
   }

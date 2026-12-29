@@ -76,10 +76,14 @@ const GAME_CONFIG = {
       firewallBudget: 4,
       firewallHp: 4,
       totalWaves: 4,
-      threatsPerWave: 8,
-      spawnInterval: 1.15,
-      threatSpeed: 1.9,
+      threatsPerWave: 9,
+      spawnInterval: 0.95,
+      threatSpeed: 2.2,
       threatDamage: 18,
+      blockers: [
+        { col: 9.5, minRow: 1.5, maxRow: 10.5, speed: 2.6, phase: 0 },
+        { col: 14.5, minRow: 2.5, maxRow: 9.5, speed: 3.1, phase: Math.PI },
+      ],
       nodes: [
         { id: "S1", type: "source", col: 2, row: 2, label: "GW-1" },
         { id: "S2", type: "source", col: 2, row: 6, label: "GW-2" },
