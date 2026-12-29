@@ -494,6 +494,10 @@ class GameEngine {
     this.drawRings(ctx);
     this.drawParticles(ctx);
 
+    if (this.levelData.isTraining && !this.outcome) {
+      this.drawTrainingBanner(ctx);
+    }
+
     if (this.outcome) {
       this.drawOutcomeOverlay(ctx);
     }
@@ -712,6 +716,38 @@ class GameEngine {
       ctx.fillStyle = p.color;
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  /**
+   * Draw a step-by-step beginner guide banner during Level 1 - Training Network.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  drawTrainingBanner(ctx) {
+    const deployedCount = this.nodes.filter((n) => n.hasFirewall).length;
+    let tip = "TRAINING [UNLIMITED TIME]: Click any blue Relay node (R1-R4) to deploy a Firewall.";
+    if (deployedCount === 1) {
+      tip = "NICE! Click another Relay node (try R4 near the CORE) to protect more routes.";
+    } else if (deployedCount >= 2) {
+      tip = "DEFENSE ACTIVE: Protected nodes (FW) block attacks & earn +100 score. Click FW to reallocate.";
+    }
+
+    const bannerW = Math.min(this.boardWidth - 16, 700);
+    const bannerH = 30;
+    const x = Math.floor((this.width - bannerW) / 2);
+    const y = this.boardOffsetY + 10;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 22, 46, 0.86)";
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.5)";
+    ctx.lineWidth = 1;
+    ctx.fillRect(x, y, bannerW, bannerH);
+    ctx.strokeRect(x, y, bannerW, bannerH);
+
+    ctx.font = "600 12px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e6f1ff";
+    ctx.fillText(tip, this.width / 2, y + 19);
     ctx.restore();
   }
 
