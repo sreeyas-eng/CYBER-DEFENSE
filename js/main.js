@@ -25,6 +25,34 @@ document.addEventListener("DOMContentLoaded", () => {
   const toggleRunBtn = document.getElementById("toggleRunBtn");
   const resetBtn = document.getElementById("resetBtn");
   const homeBtn = document.getElementById("homeBtn");
+  const musicToggleBtn = document.getElementById("musicToggleBtn");
+  const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+
+  // Audio system
+  const sound = new SoundManager();
+  function syncAudioButtons() {
+    musicToggleBtn.textContent = sound.musicEnabled ? "Music: ON" : "Music: OFF";
+    sfxToggleBtn.textContent = sound.sfxEnabled ? "SFX: ON" : "SFX: OFF";
+  }
+  syncAudioButtons();
+
+  // Play a crisp click sound on every button interaction
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.id === "sfxToggleBtn") return;
+    sound.startMusic();
+    sound.button();
+  });
+
+  musicToggleBtn.addEventListener("click", () => {
+    sound.toggleMusic();
+    syncAudioButtons();
+  });
+
+  sfxToggleBtn.addEventListener("click", () => {
+    sound.toggleSfx();
+    syncAudioButtons();
+  });
 
   // Menu overlay elements
   const menuOverlay = document.getElementById("menuOverlay");
@@ -224,12 +252,19 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onVictory(levelNum) {
       markLevelCompleted(levelNum);
+      sound.victory();
       footerStatus.textContent = `Victory \u2014 Level ${levelNum} Complete!`;
       showOutcomeModal(true, levelNum);
     },
     onDefeat(levelNum) {
+      sound.defeat();
       footerStatus.textContent = `Core Breached \u2014 Level ${levelNum} Failed.`;
       showOutcomeModal(false, levelNum);
+    },
+    onSfx(type) {
+      if (typeof sound[type] === "function") {
+        sound[type]();
+      }
     },
   });
 

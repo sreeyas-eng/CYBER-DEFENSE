@@ -470,6 +470,7 @@ class GameEngine {
           arrivedNode.firewallHp -= threat.fwWear || 1;
           arrivedNode.hitFlash = 1;
           this.score += threat.score || 100;
+          if (this.callbacks.onSfx) this.callbacks.onSfx("block");
           this.spawnRing(toPos.x, toPos.y, "#4ade80", hitRadius * 1.6);
           this.spawnBurst(toPos.x, toPos.y, "#4ade80", 10);
 
@@ -489,6 +490,7 @@ class GameEngine {
           const dmg = Math.round(this.levelData.threatDamage * (threat.dmgMult || 1));
           this.coreHp = Math.max(0, this.coreHp - dmg);
           this.coreFlash = 1;
+          if (this.callbacks.onSfx) this.callbacks.onSfx("hit");
           this.spawnRing(toPos.x, toPos.y, "#fb7185", hitRadius * 2.2);
           this.spawnBurst(toPos.x, toPos.y, "#fb7185", 14);
           this.emitStats();
@@ -1071,6 +1073,7 @@ class GameEngine {
       const role = node.type === "source" ? "Gateway" : "Cyber Core";
       this.setFeedback(`Invalid allocation: cannot place Firewall on ${role} (${node.label}).`);
       const pos = this.getNodeScreenPos(node);
+      if (this.callbacks.onSfx) this.callbacks.onSfx("invalid");
       this.spawnBurst(pos.x, pos.y, "#f87171", 6);
       this.emitStats();
       this.render();
@@ -1089,6 +1092,7 @@ class GameEngine {
       node.firewallHp = node.firewallMaxHp;
       this.firewallsLeft -= 1;
       const pos = this.getNodeScreenPos(node);
+      if (this.callbacks.onSfx) this.callbacks.onSfx("deploy");
       this.spawnBurst(pos.x, pos.y, "#4ade80", 8);
       this.setFeedback(`Firewall deployed on ${node.label} (PROTECTED). Remaining: ${this.firewallsLeft}/${this.levelData.firewallBudget}`);
     } else {
@@ -1096,6 +1100,7 @@ class GameEngine {
       node.hitFlash = 1;
       this.setFeedback(`No Firewall resources left! Remove one from a protected node first.`);
       const pos = this.getNodeScreenPos(node);
+      if (this.callbacks.onSfx) this.callbacks.onSfx("invalid");
       this.spawnBurst(pos.x, pos.y, "#fbbf24", 6);
     }
 
