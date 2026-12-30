@@ -1,6 +1,6 @@
 # Cyber Defense
 
-A modern 2D cybersecurity strategy game built with HTML5, CSS3, JavaScript, and HTML5 Canvas. Protect your central Cyber Core by allocating limited firewall resources across connected network nodes, intercepting coordinated cyber attacks, and securing all three sectors.
+A modern 2D cybersecurity strategy game built with HTML5, CSS3, JavaScript, and HTML5 Canvas. Protect your central Cyber Core by allocating limited firewall resources across connected network nodes, intercepting cyber attacks, and securing both sectors.
 
 ## Features
 
@@ -16,8 +16,7 @@ A modern 2D cybersecurity strategy game built with HTML5, CSS3, JavaScript, and 
 | Level | Name | Difficulty | Timer | Firewalls | Enemies |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **01** | **Training Network** | Easy | Unlimited (`∞`) | 3 (5 HP) | 2 waves × 5 slow *Probes* with on-canvas beginner guide |
-| **02** | **Advanced Defense** | Medium | `90s` | 4 (4 HP) | 4 waves × 9 threats (*Probes* & *Runners*) + 2 moving blockers |
-| **03** | **Cyber Warfare** | Hard | `75s` | 4 (5 HP) | 5 waves × 10 threats (*Probes*, *Runners*, *Breakers*), coordinated dual-gateway attacks + 3 moving blockers |
+| **02** | **Advanced Defense** | Medium | `90s` | 4 (4 HP) | 4 waves × 9 threats (*Probes* & *Runners*) + 2 moving blockers (Final Level) |
 
 ## Controls
 

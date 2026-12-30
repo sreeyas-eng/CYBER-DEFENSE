@@ -6,7 +6,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const PROGRESS_STORAGE_KEY = "cyberDefense.unlockedLevel";
   const COMPLETED_STORAGE_KEY = "cyberDefense.completedLevels";
-  const MAX_LEVEL = 3;
+  const MAX_LEVEL = 2;
 
   // Game HUD & canvas elements
   const canvas = document.getElementById("gameCanvas");
@@ -288,7 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (isWin) {
       outcomeSubtitle.textContent = isFinalVictory
-        ? "All three sectors defended. You neutralized the coordinated assault!"
+        ? "All sectors defended. You neutralized the advanced assault!"
         : `Level ${levelNum} complete! Level ${levelNum + 1} is now unlocked.`;
       continueLevelBtn.style.display = "";
       const nextText = continueLevelBtn.querySelector(".btn-text");
