@@ -437,6 +437,12 @@
     </footer>
   </div>
 
+  <!-- Smart Non-Blocking Help Alert Toast -->
+  <div id="helpAlertToast" class="help-alert-toast hidden" role="status" aria-live="polite">
+    <span id="helpAlertDot" class="help-alert-dot" aria-hidden="true"></span>
+    <span id="helpAlertText">Tip: Click a blue Relay node to place a Firewall.</span>
+  </div>
+
   <!-- Interactive Cyber Defense Help Agent Panel -->
   <aside id="helpAgentModal" class="help-agent-panel hidden" role="dialog" aria-modal="false" aria-labelledby="helpAgentTitle">
     <div class="help-agent-header">
@@ -444,10 +450,13 @@
         <span class="pulse-dot" aria-hidden="true"></span>
         <div>
           <h2 id="helpAgentTitle">Help Agent</h2>
-          <small>Ask about rules, firewalls, nodes &amp; levels</small>
+          <small>Smart tips &amp; answers for Levels 1 &amp; 2</small>
         </div>
       </div>
-      <button id="closeHelpBtn" class="btn btn-secondary help-close-btn" type="button" aria-label="Close Help Agent">Close</button>
+      <div class="help-header-actions">
+        <button id="hintsToggleBtn" class="btn btn-secondary help-close-btn" type="button" title="Turn automatic hints ON or OFF">Hints: ON</button>
+        <button id="closeHelpBtn" class="btn btn-secondary help-close-btn" type="button" aria-label="Close Help Agent">Close</button>
+      </div>
     </div>
 
     <div id="helpChatMessages" class="help-chat-messages" aria-live="polite">
@@ -457,11 +466,11 @@
     </div>
 
     <div class="help-suggestions" aria-label="Suggested questions">
-      <button class="chip-btn" type="button" data-q="How do I place firewalls?">How do I place firewalls?</button>
-      <button class="chip-btn" type="button" data-q="How do I beat Level 1?">How do I beat Level 1?</button>
-      <button class="chip-btn" type="button" data-q="How do I beat Level 2?">How do I beat Level 2?</button>
+      <button class="chip-btn" type="button" data-q="What should I do?">What should I do?</button>
+      <button class="chip-btn" type="button" data-q="How do I stop enemies?">How do I stop enemies?</button>
+      <button class="chip-btn" type="button" data-q="Help me win">Help me win</button>
+      <button class="chip-btn" type="button" data-q="How do I place firewalls?">Place firewalls</button>
       <button class="chip-btn" type="button" data-q="What are the controls?">Controls</button>
-      <button class="chip-btn" type="button" data-q="How does scoring work?">Scoring</button>
     </div>
 
     <form id="helpChatForm" class="help-chat-form" autocomplete="off">

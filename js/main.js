@@ -31,6 +31,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const helpBtn = document.getElementById("helpBtn");
   const helpAgentModal = document.getElementById("helpAgentModal");
   const closeHelpBtn = document.getElementById("closeHelpBtn");
+  const hintsToggleBtn = document.getElementById("hintsToggleBtn");
+  const helpAlertToast = document.getElementById("helpAlertToast");
+  const helpAlertText = document.getElementById("helpAlertText");
   const helpChatMessages = document.getElementById("helpChatMessages");
   const helpChatForm = document.getElementById("helpChatForm");
   const helpChatInput = document.getElementById("helpChatInput");
@@ -69,7 +72,70 @@ document.addEventListener("DOMContentLoaded", () => {
     autoplayBtn.classList.toggle("btn-secondary", !enabled);
   });
 
-  // Help Agent chat panel controls
+  // Help Agent chat panel & smart live hint controls
+  const HINTS_STORAGE_KEY = "cyberDefense.hintsEnabled";
+  let hintsEnabled = true;
+  try {
+    if (window.localStorage.getItem(HINTS_STORAGE_KEY) === "false") {
+      hintsEnabled = false;
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+
+  function syncHintsButton() {
+    if (!hintsToggleBtn) return;
+    hintsToggleBtn.textContent = hintsEnabled ? "Hints: ON" : "Hints: OFF";
+    hintsToggleBtn.classList.toggle("btn-primary", hintsEnabled);
+    hintsToggleBtn.classList.toggle("btn-secondary", !hintsEnabled);
+  }
+  syncHintsButton();
+
+  function getLiveEngineState() {
+    if (typeof engine === "undefined" || !inGameplay) return null;
+    return {
+      levelNum: engine.levelNum,
+      coreHp: engine.coreHp,
+      firewallsLeft: engine.firewallsLeft,
+      firewallBudget: engine.levelData ? engine.levelData.firewallBudget : 3,
+      timeRemaining: engine.timeRemaining,
+      nodes: engine.nodes,
+      threats: engine.threats,
+      outcome: engine.outcome,
+    };
+  }
+
+  function updateHelpToast() {
+    if (!helpAlertToast || !helpAlertText) return;
+    if (!hintsEnabled || !inGameplay || typeof engine === "undefined" || engine.outcome) {
+      helpAlertToast.classList.add("hidden");
+      return;
+    }
+    const hint = getLiveGameHint(getLiveEngineState());
+    if (!hint) {
+      helpAlertToast.classList.add("hidden");
+      return;
+    }
+    helpAlertText.textContent = hint.text;
+    helpAlertToast.classList.remove("hidden", "alert-tip", "alert-warn", "alert-danger");
+    helpAlertToast.classList.add(`alert-${hint.level}`);
+  }
+
+  window.setInterval(updateHelpToast, 1200);
+
+  if (hintsToggleBtn) {
+    hintsToggleBtn.addEventListener("click", () => {
+      hintsEnabled = !hintsEnabled;
+      try {
+        window.localStorage.setItem(HINTS_STORAGE_KEY, String(hintsEnabled));
+      } catch {
+        // Ignore storage restrictions
+      }
+      syncHintsButton();
+      updateHelpToast();
+    });
+  }
+
   function isHelpOpen() {
     return !helpAgentModal.classList.contains("hidden");
   }
@@ -86,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const clean = question.trim();
     if (!clean) return;
     appendHelpMessage(clean, "user");
-    const reply = getHelpAgentReply(clean);
+    const reply = getHelpAgentReply(clean, getLiveEngineState());
     appendHelpMessage(reply, "bot");
     helpChatInput.value = "";
   }

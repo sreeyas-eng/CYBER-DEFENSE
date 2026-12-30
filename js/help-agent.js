@@ -56,10 +56,114 @@ const HELP_AGENT_TOPICS = [
   },
 ];
 
-function getHelpAgentReply(rawQuestion) {
+/**
+ * Find the best unprotected relay node based on closeness to the Core and active threats.
+ * @param {object} state
+ * @returns {object | null}
+ */
+function findBestNodeToProtect(state) {
+  const nodes = state.nodes || [];
+  const candidates = nodes.filter((n) => n.type === "relay" && !n.hasFirewall);
+  if (candidates.length === 0) return null;
+
+  const threats = state.threats || [];
+  candidates.sort((a, b) => {
+    const aTargeted = threats.filter((t) => t.to && t.to.id === a.id).length;
+    const bTargeted = threats.filter((t) => t.to && t.to.id === b.id).length;
+    const scoreA = aTargeted * 10 + a.col * 2;
+    const scoreB = bTargeted * 10 + b.col * 2;
+    return scoreB - scoreA;
+  });
+
+  return candidates[0];
+}
+
+/**
+ * Return a single, simple, situation-aware warning or hint based on live gameplay state.
+ * @param {object} state
+ * @returns {{ level: "danger" | "warn" | "tip", text: string } | null}
+ */
+function getLiveGameHint(state) {
+  if (!state || state.outcome) return null;
+
+  const bestNode = findBestNodeToProtect(state);
+  const weakFw = (state.nodes || []).find(
+    (n) => n.type === "relay" && n.hasFirewall && n.firewallHp === 1
+  );
+
+  if (state.coreHp <= 35) {
+    if (state.firewallsLeft > 0 && bestNode) {
+      return {
+        level: "danger",
+        text: `Danger! Core is at ${state.coreHp}%. Click ${bestNode.label} now to place a Firewall!`,
+      };
+    }
+    return {
+      level: "danger",
+      text: `Danger! Core is at ${state.coreHp}%. Click a green FW node to move it closer to the Core.`,
+    };
+  }
+
+  if (state.timeRemaining !== null && state.timeRemaining <= 20 && state.timeRemaining > 0) {
+    return {
+      level: "warn",
+      text: `Only ${Math.ceil(state.timeRemaining)}s left! Keep your strongest Firewall near the Core.`,
+    };
+  }
+
+  if (state.coreHp <= 65 && state.firewallsLeft > 0 && bestNode) {
+    return {
+      level: "warn",
+      text: `Watch out! Core is at ${state.coreHp}%. Click ${bestNode.label} to block incoming attacks.`,
+    };
+  }
+
+  if (weakFw) {
+    return {
+      level: "warn",
+      text: `Heads up! Firewall on ${weakFw.label} is almost broken (1 HP). Get ready to guard the Core.`,
+    };
+  }
+
+  if (state.firewallsLeft > 0 && bestNode) {
+    return {
+      level: "tip",
+      text: `Tip: You have ${state.firewallsLeft} Firewall${state.firewallsLeft === 1 ? "" : "s"} left. Click ${bestNode.label} to protect it.`,
+    };
+  }
+
+  return {
+    level: "tip",
+    text: `Great job! All Firewalls are active. Watch the green HP bars and Core Health.`,
+  };
+}
+
+function getHelpAgentReply(rawQuestion, liveState = null) {
   const query = String(rawQuestion || "").trim().toLowerCase();
   if (!query) {
-    return "Please type a question about Cyber Defense, or click one of the suggested questions below!";
+    return "Please type a question about Cyber Defense, or click one of the quick buttons below!";
+  }
+
+  // Situation-aware replies for common beginner questions
+  if (
+    liveState &&
+    (query.includes("what should i do") ||
+      query.includes("help me win") ||
+      query.includes("next step") ||
+      query.includes("where should i"))
+  ) {
+    const hint = getLiveGameHint(liveState);
+    if (hint) {
+      return hint.text;
+    }
+  }
+
+  if (query.includes("stop enemies") || query.includes("block enemies")) {
+    const bestNode = liveState ? findBestNodeToProtect(liveState) : null;
+    if (bestNode && liveState.firewallsLeft > 0) {
+      return `Click blue node ${bestNode.label} to place a Firewall. Enemies stop when they hit a green FW node.`;
+    }
+    return "Click any blue Relay node (R) to place a green Firewall (FW). Enemies get blocked when they hit it and give you points!";
   }
 
   let bestTopic = null;
