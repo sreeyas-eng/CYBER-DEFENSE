@@ -117,53 +117,144 @@
       <div class="menu-card panel-card instructions-card">
         <div class="panel-header">
           <h2 id="instructionsTitle" class="panel-title">INSTRUCTIONS</h2>
-          <p class="panel-subtitle">Everything you need to know to defend the network.</p>
+          <p class="panel-subtitle">Complete mission briefing &mdash; everything you need to defend the network.</p>
         </div>
 
-        <div class="instructions-grid">
+        <div class="instructions-scroll">
+          <!-- Visual Network Legend -->
+          <article class="instruction-box instruction-box-wide">
+            <div class="instruction-head">
+              <span class="step-badge">&#9673;</span>
+              <strong>Visual Network Guide</strong>
+            </div>
+            <div class="legend-grid">
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle cx="18" cy="18" r="12" fill="rgba(239,68,68,0.22)" stroke="#f87171" stroke-width="2.5" />
+                  <text x="18" y="21" text-anchor="middle" fill="#fecaca" font-size="8" font-family="Consolas, monospace" font-weight="700">GW</text>
+                </svg>
+                <span><strong>Gateway</strong><small>Enemy spawn point</small></span>
+              </div>
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle cx="18" cy="18" r="12" fill="rgba(15,32,62,0.9)" stroke="#38bdf8" stroke-width="2.5" />
+                  <text x="18" y="21" text-anchor="middle" fill="#e6f1ff" font-size="9" font-family="Consolas, monospace" font-weight="700">R</text>
+                </svg>
+                <span><strong>Relay Node</strong><small>Click to protect</small></span>
+              </div>
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(74,222,128,0.7)" stroke-width="1.5" stroke-dasharray="5 4" />
+                  <circle cx="18" cy="18" r="11" fill="rgba(34,197,94,0.22)" stroke="#4ade80" stroke-width="2.2" />
+                  <text x="18" y="21" text-anchor="middle" fill="#4ade80" font-size="8" font-family="Consolas, monospace" font-weight="700">FW</text>
+                </svg>
+                <span><strong>Firewall (FW)</strong><small>Blocks attacks</small></span>
+              </div>
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(0,229,255,0.4)" stroke-width="2" />
+                  <circle cx="18" cy="18" r="11" fill="rgba(0,229,255,0.16)" stroke="#00e5ff" stroke-width="2.2" />
+                  <circle cx="18" cy="18" r="4" fill="#e6f1ff" />
+                </svg>
+                <span><strong>Cyber Core</strong><small>Keep health &gt; 0%</small></span>
+              </div>
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle cx="11" cy="18" r="5" fill="#fb7185" />
+                  <polygon points="25,12 31,18 25,24 19,18" fill="#fbbf24" />
+                </svg>
+                <span><strong>Enemies</strong><small>Probe &amp; fast Runner</small></span>
+              </div>
+              <div class="legend-item">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <line x1="18" y1="3" x2="18" y2="33" stroke="rgba(251,191,36,0.3)" stroke-width="2" stroke-dasharray="4 4" />
+                  <rect x="13" y="9" width="10" height="18" fill="#f59e0b" stroke="#fef08a" stroke-width="1.5" />
+                </svg>
+                <span><strong>Blocker (L2)</strong><small>Patrols pathways</small></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Step-by-Step How to Play -->
+          <article class="instruction-box instruction-box-wide">
+            <div class="instruction-head">
+              <span class="step-badge">&#9654;</span>
+              <strong>How to Play (Step-by-Step)</strong>
+            </div>
+            <ol class="howto-steps">
+              <li><span>1</span> Choose an unlocked level (start with <strong>Level 1 &ndash; Training Network</strong>).</li>
+              <li><span>2</span> Click blue <strong>Relay nodes (R)</strong> to deploy limited <strong>Firewalls (FW)</strong> along paths leading to the Cyber Core.</li>
+              <li><span>3</span> Watch enemies travel from red <strong>Gateways (GW)</strong>. Protected <strong>FW</strong> nodes block them and earn score!</li>
+              <li><span>4</span> Click a protected <strong>FW</strong> node to remove and refund it, then reallocate as waves shift.</li>
+              <li><span>5</span> Clear every wave before Network Health hits <strong>0%</strong> (or time expires in Level 2) to win.</li>
+            </ol>
+          </article>
+
+          <!-- Core Mechanics -->
           <article class="instruction-box">
             <div class="instruction-head">
               <span class="step-badge">01</span>
-              <strong>How to Play</strong>
+              <strong>Objective &amp; Cyber Core</strong>
             </div>
-            <p>Select an unlocked level to enter the tactical 20&times;12 grid. Defend the central Cyber Core from incoming attacks to clear the sector and unlock the next level.</p>
+            <p>Defend the glowing cyan <strong>Cyber Core</strong> on the right side of the network. Every enemy that slips past your defenses damages Core integrity. Keep it above 0% to survive.</p>
           </article>
 
           <article class="instruction-box">
             <div class="instruction-head">
               <span class="step-badge">02</span>
-              <strong>Firewall Allocation</strong>
+              <strong>Firewall Allocation &amp; Resources</strong>
             </div>
-            <p>Deploy firewalls along vulnerable grid lanes around your core. Prioritize choke points and high-traffic routes to block intrusions before they spread.</p>
+            <p>You have a limited firewall budget shown in the top HUD (<code>remaining/budget</code>). Firewalls can only be placed on blue <strong>Relay nodes</strong>&mdash;never on Gateways or the Core.</p>
           </article>
 
           <article class="instruction-box">
             <div class="instruction-head">
               <span class="step-badge">03</span>
-              <strong>Network Protection</strong>
+              <strong>Enemy Attacks &amp; Health</strong>
             </div>
-            <p>Monitor core integrity and watch for advancing threats across the network. Keep defenses active and balanced so no single breach can compromise the core.</p>
+            <p>Enemies prefer unprotected routes. Active Firewalls absorb hits (showing a green HP bar) before breaking. Unprotected nodes flash red when hit. Core Health turns green &rarr; amber &rarr; red.</p>
           </article>
 
           <article class="instruction-box">
             <div class="instruction-head">
               <span class="step-badge">04</span>
-              <strong>Scoring</strong>
+              <strong>Scoring &amp; Win / Lose</strong>
             </div>
-            <p>Earn points for neutralizing threats, protecting the core without damage, and completing sectors efficiently. Higher difficulties grant greater point potential.</p>
+            <p>Blocking a <strong>Probe</strong> awards <strong>+100</strong> points; blocking a fast <strong>Runner</strong> awards <strong>+150</strong>. Winning adds a Core Health bonus (<code>HP &times; 2</code>). Lose if Core Health reaches 0% or the timer runs out.</p>
           </article>
 
+          <!-- Separate Level Guides -->
+          <article class="instruction-box level-guide-box">
+            <div class="instruction-head">
+              <span class="step-badge">L1</span>
+              <strong>Level 1 &ndash; Training Network</strong>
+            </div>
+            <p><strong>Easy &bull; Unlimited Time (&infin;)</strong><br />
+            2 gateways, 4 relay nodes (<code>R1&ndash;R4</code>), <strong>3 Firewalls</strong> (5 HP each), and <strong>2 waves &times; 5</strong> slow Probes. Includes an on-canvas step-by-step guide. Complete Level 1 to unlock Level 2.</p>
+          </article>
+
+          <article class="instruction-box level-guide-box level-guide-l2">
+            <div class="instruction-head">
+              <span class="step-badge">L2</span>
+              <strong>Level 2 &ndash; Advanced Defense</strong>
+            </div>
+            <p><strong>Medium &bull; 90s Countdown Timer</strong><br />
+            3 gateways, 6 relay nodes (<code>R1&ndash;R6</code>), <strong>4 Firewalls</strong> (4 HP each), and <strong>4 waves &times; 9</strong> faster Probes &amp; Runners with <strong>2 moving blockers (BLK)</strong>. Final level &mdash; win to prevent cyber warfare!</p>
+          </article>
+
+          <!-- Controls -->
           <article class="instruction-box instruction-box-wide">
             <div class="instruction-head">
-              <span class="step-badge">05</span>
-              <strong>Controls</strong>
+              <span class="step-badge">&#9000;</span>
+              <strong>Mouse &amp; Keyboard Controls</strong>
             </div>
             <ul class="controls-list">
-              <li><kbd>Mouse Move</kbd><span>Inspect grid coordinates on the game board</span></li>
-              <li><kbd>Click</kbd><span>Select menus, launch levels, and use HUD controls</span></li>
-              <li><kbd>Tab</kbd> / <kbd>Enter</kbd><span>Navigate and activate buttons via keyboard</span></li>
-              <li><kbd>Esc</kbd><span>Go Back in menus, or prompt to leave active gameplay</span></li>
-              <li><kbd>Pause / Reset</kbd><span>Control the simulation loop from the top HUD bar</span></li>
+              <li><kbd>Mouse Move</kbd><span>Inspect grid coordinates &amp; highlight nodes</span></li>
+              <li><kbd>Left Click</kbd><span>Deploy / remove Firewall on Relay nodes, click buttons</span></li>
+              <li><kbd>Tab</kbd><span>Move focus between visible menu &amp; HUD buttons</span></li>
+              <li><kbd>Enter / Space</kbd><span>Activate only the currently focused button</span></li>
+              <li><kbd>Esc</kbd><span>Go Back in menus, resume Pause, or confirm leaving game</span></li>
+              <li><kbd>HUD Buttons</kbd><span>Toggle <em>Autoplay</em>, <em>Music</em>, <em>SFX</em>, <em>Pause</em>, <em>Reset</em>, <em>Home</em></span></li>
             </ul>
           </article>
         </div>
@@ -172,6 +263,10 @@
           <button id="instructionsBackBtn" class="menu-btn btn-back" type="button">
             <span class="btn-indicator" aria-hidden="true"></span>
             <span class="btn-text">&larr; Back</span>
+          </button>
+          <button id="instructionsPlayBtn" class="menu-btn menu-btn-primary btn-inline" type="button">
+            <span class="btn-indicator" aria-hidden="true"></span>
+            <span class="btn-text">Play Game</span>
           </button>
         </div>
       </div>

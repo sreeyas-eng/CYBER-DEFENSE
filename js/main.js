@@ -72,6 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const exitBtn = document.getElementById("exitBtn");
   const levelBackBtn = document.getElementById("levelBackBtn");
   const instructionsBackBtn = document.getElementById("instructionsBackBtn");
+  const instructionsPlayBtn = document.getElementById("instructionsPlayBtn");
   const exitBackBtn = document.getElementById("exitBackBtn");
   const openScreenButtons = document.querySelectorAll("[data-open-screen]");
   const levelCards = document.querySelectorAll(".level-card");
@@ -525,6 +526,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Back buttons return to the previous screen in history
   levelBackBtn.addEventListener("click", goBack);
   instructionsBackBtn.addEventListener("click", goBack);
+  if (instructionsPlayBtn) {
+    instructionsPlayBtn.addEventListener("click", () => {
+      showScreen("levelSelectScreen", true);
+    });
+  }
   exitBackBtn.addEventListener("click", () => {
     screenHistory = [];
     showScreen("mainMenu", false);
