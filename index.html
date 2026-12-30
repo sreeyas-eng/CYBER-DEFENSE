@@ -415,6 +415,7 @@
       </div>
 
       <div class="controls">
+        <button id="helpBtn" class="btn btn-secondary" type="button" title="Open Cyber Defense Help Agent">Help</button>
         <button id="autoplayBtn" class="btn btn-secondary" type="button" title="Toggle AI Autoplay">Autoplay: OFF</button>
         <button id="musicToggleBtn" class="btn btn-secondary" type="button" title="Toggle background music">Music: ON</button>
         <button id="sfxToggleBtn" class="btn btn-secondary" type="button" title="Toggle sound effects">SFX: ON</button>
@@ -436,8 +437,47 @@
     </footer>
   </div>
 
+  <!-- Interactive Cyber Defense Help Agent Panel -->
+  <aside id="helpAgentModal" class="help-agent-panel hidden" role="dialog" aria-modal="false" aria-labelledby="helpAgentTitle">
+    <div class="help-agent-header">
+      <div class="help-agent-brand">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <div>
+          <h2 id="helpAgentTitle">Help Agent</h2>
+          <small>Ask about rules, firewalls, nodes &amp; levels</small>
+        </div>
+      </div>
+      <button id="closeHelpBtn" class="btn btn-secondary help-close-btn" type="button" aria-label="Close Help Agent">Close</button>
+    </div>
+
+    <div id="helpChatMessages" class="help-chat-messages" aria-live="polite">
+      <div class="chat-msg chat-bot">
+        Hi Defender! I'm your Cyber Defense Help Agent. Ask me any question about Level 1 or Level 2, or pick a suggestion below.
+      </div>
+    </div>
+
+    <div class="help-suggestions" aria-label="Suggested questions">
+      <button class="chip-btn" type="button" data-q="How do I place firewalls?">How do I place firewalls?</button>
+      <button class="chip-btn" type="button" data-q="How do I beat Level 1?">How do I beat Level 1?</button>
+      <button class="chip-btn" type="button" data-q="How do I beat Level 2?">How do I beat Level 2?</button>
+      <button class="chip-btn" type="button" data-q="What are the controls?">Controls</button>
+      <button class="chip-btn" type="button" data-q="How does scoring work?">Scoring</button>
+    </div>
+
+    <form id="helpChatForm" class="help-chat-form" autocomplete="off">
+      <input
+        id="helpChatInput"
+        type="text"
+        placeholder="Ask a question about Cyber Defense..."
+        aria-label="Ask the Help Agent a question"
+      />
+      <button id="helpSendBtn" class="btn btn-primary" type="submit">Send</button>
+    </form>
+  </aside>
+
   <script src="js/config.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/help-agent.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/main.js"></script>
 </body>

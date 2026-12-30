@@ -28,6 +28,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const musicToggleBtn = document.getElementById("musicToggleBtn");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
   const autoplayBtn = document.getElementById("autoplayBtn");
+  const helpBtn = document.getElementById("helpBtn");
+  const helpAgentModal = document.getElementById("helpAgentModal");
+  const closeHelpBtn = document.getElementById("closeHelpBtn");
+  const helpChatMessages = document.getElementById("helpChatMessages");
+  const helpChatForm = document.getElementById("helpChatForm");
+  const helpChatInput = document.getElementById("helpChatInput");
+  const helpSuggestionBtns = document.querySelectorAll(".chip-btn");
 
   // Audio system
   const sound = new SoundManager();
@@ -60,6 +67,59 @@ document.addEventListener("DOMContentLoaded", () => {
     autoplayBtn.textContent = enabled ? "Autoplay: ON" : "Autoplay: OFF";
     autoplayBtn.classList.toggle("btn-primary", enabled);
     autoplayBtn.classList.toggle("btn-secondary", !enabled);
+  });
+
+  // Help Agent chat panel controls
+  function isHelpOpen() {
+    return !helpAgentModal.classList.contains("hidden");
+  }
+
+  function appendHelpMessage(text, sender) {
+    const div = document.createElement("div");
+    div.className = `chat-msg ${sender === "user" ? "chat-user" : "chat-bot"}`;
+    div.textContent = text;
+    helpChatMessages.appendChild(div);
+    helpChatMessages.scrollTop = helpChatMessages.scrollHeight;
+  }
+
+  function askHelpAgent(question) {
+    const clean = question.trim();
+    if (!clean) return;
+    appendHelpMessage(clean, "user");
+    const reply = getHelpAgentReply(clean);
+    appendHelpMessage(reply, "bot");
+    helpChatInput.value = "";
+  }
+
+  function openHelpAgent() {
+    helpAgentModal.classList.remove("hidden");
+    helpChatInput.focus();
+  }
+
+  function closeHelpAgent() {
+    helpAgentModal.classList.add("hidden");
+    if (inGameplay) helpBtn.focus();
+  }
+
+  helpBtn.addEventListener("click", () => {
+    if (isHelpOpen()) {
+      closeHelpAgent();
+    } else {
+      openHelpAgent();
+    }
+  });
+
+  closeHelpBtn.addEventListener("click", closeHelpAgent);
+
+  helpChatForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    askHelpAgent(helpChatInput.value);
+  });
+
+  helpSuggestionBtns.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      askHelpAgent(chip.dataset.q || chip.textContent || "");
+    });
   });
 
   // Menu overlay elements
@@ -612,6 +672,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (event.key !== "Escape") return;
 
     event.preventDefault();
+    if (isHelpOpen()) {
+      closeHelpAgent();
+      return;
+    }
+
     if (isConfirmOpen()) {
       closeConfirmModal(true);
       return;
