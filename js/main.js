@@ -37,10 +37,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   syncAudioButtons();
 
-  // Play a crisp click sound on every button interaction
+  // Play a crisp click sound on every enabled button interaction
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
-    if (!btn || btn.id === "sfxToggleBtn") return;
+    if (!btn || btn.disabled || btn.id === "sfxToggleBtn") return;
     sound.startMusic();
     sound.button();
   });
@@ -386,11 +386,21 @@ document.addEventListener("DOMContentLoaded", () => {
     menuScreens.forEach((screen) => {
       const isMatch = screen.id === screenId;
       screen.classList.toggle("active", isMatch);
+      screen.inert = !isMatch;
+      screen.setAttribute("aria-hidden", String(!isMatch));
       if (isMatch) activeEl = screen;
     });
 
     focusFirstControl(activeEl);
   }
+
+  // Initialize aria-hidden/inert state so Tab only visits the visible screen
+  menuScreens.forEach((screen) => {
+    const isActive = screen.classList.contains("active");
+    screen.inert = !isActive;
+    screen.setAttribute("aria-hidden", String(!isActive));
+  });
+  menuOverlay.inert = false;
 
   /**
    * Return to the previous screen in the navigation history stack.
@@ -413,6 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
     engine.pause();
     screenHistory = [];
     menuOverlay.classList.remove("hidden");
+    menuOverlay.inert = false;
     showScreen(screenId, false);
     bgAnimation.start();
     footerStatus.textContent = "Engine Standby \u2014 Main Menu Active";
@@ -433,11 +444,15 @@ document.addEventListener("DOMContentLoaded", () => {
     sectorValue.textContent = String(levelNum).padStart(2, "0");
     footerStatus.textContent = `Active \u2014 ${name} (Click relay nodes to deploy/remove Firewalls)`;
     menuOverlay.classList.add("hidden");
+    menuOverlay.inert = true;
     bgAnimation.stop();
     engine.loadLevel(levelNum);
     engine.resize();
     engine.start();
-    toggleRunBtn.focus();
+    // Clear focus from menu buttons so Enter never accidentally activates a hidden control
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
   }
 
   /**

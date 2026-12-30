@@ -1061,10 +1061,23 @@ class GameEngine {
     return null;
   }
 
-  onMouseMove(event) {
+  /**
+   * Convert a pointer event's client coordinates into scaled logical canvas coordinates.
+   * @param {MouseEvent} event
+   * @returns {{ x: number, y: number }}
+   */
+  getCanvasPointerPos(event) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const scaleX = rect.width > 0 ? this.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? this.height / rect.height : 1;
+    return {
+      x: (event.clientX - rect.left) * scaleX,
+      y: (event.clientY - rect.top) * scaleY,
+    };
+  }
+
+  onMouseMove(event) {
+    const { x, y } = this.getCanvasPointerPos(event);
 
     const col = Math.floor((x - this.boardOffsetX) / this.cellSize);
     const row = Math.floor((y - this.boardOffsetY) / this.cellSize);
@@ -1110,9 +1123,7 @@ class GameEngine {
   onClick(event) {
     if (this.outcome) return;
 
-    const rect = this.canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const { x, y } = this.getCanvasPointerPos(event);
     const node = this.findNodeAt(x, y);
 
     if (!node) {
