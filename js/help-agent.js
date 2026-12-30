@@ -1,169 +1,273 @@
 /**
- * Interactive Cyber Defense Help Agent.
- * Answers beginner-friendly questions about rules, controls, firewall placement,
- * network nodes, enemies, scoring, and both levels using local intent matching.
+ * Cyber Guardian — Rule-based Real-Time Game Coach for Cyber Defense.
+ * Monitors live game state (Core Health, enemies, speed, Firewalls, timer, waves)
+ * to deliver predictive danger warnings, exact node hints, and adaptive strategy tips.
+ * Runs 100% locally with zero external AI API calls.
  */
 const HELP_AGENT_TOPICS = [
   {
-    keywords: ["hello", "hi", "hey", "help", "start", "who are you"],
+    keywords: ["hello", "hi", "hey", "guardian", "who are you", "help"],
     answer:
-      "Hi Defender! I'm your Cyber Defense Help Agent. Ask me about game rules, controls, firewalls, network nodes, enemies, scoring, or tips for Level 1 and Level 2.",
+      "Hi Defender! I'm Cyber Guardian, your real-time game coach. I watch Core Health, enemies, and Firewalls to give simple, step-by-step hints. Ask me anything about Level 1, Level 2, controls, or strategies!",
   },
   {
     keywords: ["firewall", "place", "deploy", "allocate", "resource", "budget", "refund", "remove", "move"],
     answer:
-      "Click any blue Relay node (R) to deploy a Firewall (FW). You have limited firewalls shown in the top HUD (remaining/budget). To reallocate, click a green FW node to remove it and refund +1 resource. You cannot place firewalls on Gateways (GW) or the Cyber Core.",
+      "Click any blue Relay node (R) to place a green Firewall (FW). Your remaining count is in the top HUD. To move one, click a green FW node to remove it (+1 refund), then click another Relay node.",
   },
   {
     keywords: ["control", "mouse", "keyboard", "key", "tab", "enter", "esc", "escape", "button"],
     answer:
-      "Controls: Move the mouse to inspect grid nodes, Left Click a Relay node to deploy/remove a Firewall. Use Tab to focus buttons, Enter/Space to activate only the focused button, and Esc to go Back in menus, resume Pause, or confirm leaving the game.",
+      "Mouse: Move to check nodes, Left Click a Relay node to place or remove a Firewall. Keyboard: Tab moves between buttons, Enter/Space clicks only the focused button, Esc goes Back or pauses/leaves safely.",
   },
   {
     keywords: ["node", "gateway", "gw", "relay", "core", "blocker", "blk", "symbol", "icon"],
     answer:
-      "Network nodes: Red GW = Gateway where enemies spawn. Blue R = Relay node you can protect. Green FW = Active Firewall that blocks enemies. Cyan CORE = Your main target to protect (keep Health > 0%). Amber BLK = Moving blocker in Level 2 that patrols pathways.",
+      "Red GW = Enemy spawn. Blue R = Relay node you can guard. Green FW = Active Firewall that blocks enemies. Cyan CORE = Keep this above 0%! Amber BLK = Moving blocker in Level 2.",
   },
   {
     keywords: ["enemy", "enemies", "attack", "probe", "runner", "threat", "wave"],
     answer:
-      "Enemies spawn from Gateways and prefer unprotected routes. Probes (rose circles) move at normal speed and give +100 points when blocked. Runners (amber diamonds, Level 2) are faster and give +150 points when blocked.",
+      "Enemies start at red Gateways (GW) and prefer unprotected paths. Probes (rose circles) move normally (+100 pts). Runners (amber diamonds in Level 2) move faster (+150 pts).",
   },
   {
     keywords: ["score", "scoring", "point", "points", "bonus"],
     answer:
-      "You earn +100 points for blocking a Probe and +150 points for blocking a Runner. Winning a level awards a Core Health bonus equal to your remaining Health × 2.",
+      "Block a Probe: +100 points. Block a Runner: +150 points. Win a level: Core Health × 2 bonus points!",
   },
   {
     keywords: ["level 1", "training", "first level", "l1", "beat level 1", "complete level 1"],
     answer:
-      "Level 1 – Training Network (Easy): Unlimited time (∞), 2 gateways, 4 relays (R1–R4), 3 Firewalls (5 HP each), and 2 waves × 5 slow Probes. Tip: Put a Firewall on R4 right before the Core to block almost every path, plus R2!",
+      "Level 1 – Training Network (Easy): Unlimited time (∞), 3 Firewalls (5 HP each), slow Probes. Best move: protect R4 right before the Core first, then R2!",
   },
   {
     keywords: ["level 2", "advanced", "second level", "l2", "beat level 2", "complete level 2", "timer"],
     answer:
-      "Level 2 – Advanced Defense (Medium, Final Level): 90s countdown timer, 3 gateways, 6 relays (R1–R6), 4 Firewalls (4 HP each), 4 waves × 9 Probes & Runners, and 2 moving BLK blockers. Tip: Protect R2 and the inner lane (R4, R5, R6) to stop threats quickly before time runs out!",
+      "Level 2 – Advanced Defense (Medium, Final Level): 90s timer, 4 Firewalls (4 HP each), Probes + fast Runners, and 2 moving BLK blockers. Best move: guard R2 and the inner lane (R4, R5, R6)!",
   },
   {
     keywords: ["win", "lose", "health", "integrity", "breach", "victory", "defeat", "rule", "objective", "how to play"],
     answer:
-      "Objective: Protect the Cyber Core until all waves are cleared. You win if Core Health stays above 0% (and before time runs out in Level 2). You lose if Core Health hits 0% or the Level 2 timer reaches 0s.",
+      "Protect the Cyber Core until every wave finishes. Win if Core Health > 0% (and before time runs out in Level 2). Lose if Core Health hits 0% or the Level 2 timer hits 0s.",
   },
   {
     keywords: ["autoplay", "ai", "auto", "pause", "resume", "restart", "reset", "music", "sfx", "sound"],
     answer:
-      "Use the top HUD buttons anytime: Autoplay lets the AI place firewalls for you, Music/SFX toggle audio, Pause freezes enemies and timers, Reset cleanly restarts the current level (keeping unlocked levels safe), and Home returns to the Main Menu.",
+      "Top HUD tools: Autoplay places Firewalls automatically, Music/SFX toggle sound, Pause freezes enemies & timers, Reset restarts the current level safely, and Home returns to the menu.",
   },
 ];
 
-/**
- * Find the best unprotected relay node based on closeness to the Core and active threats.
- * @param {object} state
- * @returns {object | null}
- */
-function findBestNodeToProtect(state) {
-  const nodes = state.nodes || [];
-  const candidates = nodes.filter((n) => n.type === "relay" && !n.hasFirewall);
-  if (candidates.length === 0) return null;
+class CyberGuardianCoach {
+  constructor() {
+    this.lastHintKey = "";
+    this.lastCoreHp = 100;
+    this.avoidNodeIds = new Set();
+  }
 
-  const threats = state.threats || [];
-  candidates.sort((a, b) => {
-    const aTargeted = threats.filter((t) => t.to && t.to.id === a.id).length;
-    const bTargeted = threats.filter((t) => t.to && t.to.id === b.id).length;
-    const scoreA = aTargeted * 10 + a.col * 2;
-    const scoreB = bTargeted * 10 + b.col * 2;
-    return scoreB - scoreA;
-  });
+  resetMemory() {
+    this.lastHintKey = "";
+    this.lastCoreHp = 100;
+    this.avoidNodeIds.clear();
+  }
 
-  return candidates[0];
-}
+  /**
+   * Pick the highest-priority unprotected relay node using live threats and position.
+   * Respects adaptive strategy memory so failed suggestions aren't blindly repeated.
+   * @param {object} state
+   */
+  findBestNode(state, excludeIds = new Set()) {
+    const nodes = state.nodes || [];
+    const threats = state.threats || [];
+    const candidates = nodes.filter(
+      (n) => n.type === "relay" && !n.hasFirewall && !excludeIds.has(n.id)
+    );
+    const pool =
+      candidates.length > 0
+        ? candidates
+        : nodes.filter((n) => n.type === "relay" && !n.hasFirewall);
 
-/**
- * Return a single, simple, situation-aware warning or hint based on live gameplay state.
- * @param {object} state
- * @returns {{ level: "danger" | "warn" | "tip", text: string } | null}
- */
-function getLiveGameHint(state) {
-  if (!state || state.outcome) return null;
+    if (pool.length === 0) return null;
 
-  const bestNode = findBestNodeToProtect(state);
-  const weakFw = (state.nodes || []).find(
-    (n) => n.type === "relay" && n.hasFirewall && n.firewallHp === 1
-  );
+    pool.sort((a, b) => {
+      const aThreats = threats.filter((t) => t.to && t.to.id === a.id).length;
+      const bThreats = threats.filter((t) => t.to && t.to.id === b.id).length;
+      const scoreA = aThreats * 12 + a.col * 2;
+      const scoreB = bThreats * 12 + b.col * 2;
+      return scoreB - scoreA;
+    });
 
-  if (state.coreHp <= 35) {
-    if (state.firewallsLeft > 0 && bestNode) {
+    return pool[0];
+  }
+
+  /**
+   * Predict immediate incoming damage to the Cyber Core.
+   * @param {object} state
+   */
+  predictCoreRisk(state) {
+    const threats = state.threats || [];
+    const baseDmg = state.threatDamage || 15;
+    let directToCore = 0;
+    let estimatedDmg = 0;
+
+    for (const t of threats) {
+      if (t.to && t.to.type === "core") {
+        directToCore += 1;
+        estimatedDmg += Math.round(baseDmg * (t.dmgMult || 1));
+      } else if (t.to && t.to.type === "relay" && !t.to.hasFirewall) {
+        estimatedDmg += Math.round(baseDmg * 0.5 * (t.dmgMult || 1));
+      }
+    }
+
+    return { directToCore, estimatedDmg };
+  }
+
+  /**
+   * Evaluate live game state and return the single highest-priority alert/hint.
+   * Danger levels: "safe" | "warn" | "danger" | "critical"
+   * @param {object} state
+   * @param {boolean} [forceAlternate=false]
+   * @returns {{ level: "safe" | "warn" | "danger" | "critical", label: string, text: string }}
+   */
+  evaluate(state, forceAlternate = false) {
+    if (!state || state.outcome) {
       return {
-        level: "danger",
-        text: `Danger! Core is at ${state.coreHp}%. Click ${bestNode.label} now to place a Firewall!`,
+        level: "safe",
+        label: "SAFE",
+        text: "Ready when you are! Click an unlocked level to begin.",
       };
     }
+
+    // If Core lost health since last check, adapt strategy away from last suggested node
+    if (state.coreHp < this.lastCoreHp && this.lastHintKey.startsWith("node:")) {
+      this.avoidNodeIds.add(this.lastHintKey.replace("node:", ""));
+    }
+    this.lastCoreHp = state.coreHp;
+
+    const { directToCore, estimatedDmg } = this.predictCoreRisk(state);
+    const exclude = forceAlternate ? this.avoidNodeIds : new Set();
+    const bestNode = this.findBestNode(state, exclude);
+    const weakFw = (state.nodes || []).find(
+      (n) => n.type === "relay" && n.hasFirewall && n.firewallHp === 1
+    );
+
+    // 1. CRITICAL — Immediate loss risk or predictive lethal damage
+    if (state.coreHp <= 30 || (estimatedDmg >= state.coreHp && directToCore > 0)) {
+      if (state.firewallsLeft > 0 && bestNode) {
+        this.lastHintKey = `node:${bestNode.id}`;
+        return {
+          level: "critical",
+          label: "CRITICAL",
+          text: `You may lose soon! Core is at ${state.coreHp}%. Click ${bestNode.label} now to place a Firewall!`,
+        };
+      }
+      this.lastHintKey = "critical:reallocate";
+      return {
+        level: "critical",
+        label: "CRITICAL",
+        text: `Core is at ${state.coreHp}%! Click a green FW far from the Core to move it closer.`,
+      };
+    }
+
+    // 2. DANGER — Enemy actively heading into the Core or very low Level 2 time
+    if (directToCore > 0 || state.coreHp <= 55) {
+      if (state.firewallsLeft > 0 && bestNode) {
+        this.lastHintKey = `node:${bestNode.id}`;
+        return {
+          level: "danger",
+          label: "DANGER",
+          text: `Enemy is moving toward the Core! Protect ${bestNode.label} now!`,
+        };
+      }
+      this.lastHintKey = "danger:hold";
+      return {
+        level: "danger",
+        label: "DANGER",
+        text: `Core under heavy attack (${state.coreHp}%). Watch weak Firewalls and reallocate if needed!`,
+      };
+    }
+
+    if (state.timeRemaining !== null && state.timeRemaining <= 15 && state.timeRemaining > 0) {
+      this.lastHintKey = "danger:time";
+      return {
+        level: "danger",
+        label: "DANGER",
+        text: `Only ${Math.ceil(state.timeRemaining)}s left! Keep the inner lane protected to win.`,
+      };
+    }
+
+    // 3. WARNING — Early predictive alerts before serious damage happens
+    if (weakFw) {
+      this.lastHintKey = `weak:${weakFw.id}`;
+      return {
+        level: "warn",
+        label: "WARNING",
+        text: `Firewall on ${weakFw.label} has only 1 HP left. Watch that path!`,
+      };
+    }
+
+    if (state.firewallsLeft > 0 && bestNode) {
+      this.lastHintKey = `node:${bestNode.id}`;
+      const laneHint =
+        state.levelNum === 1
+          ? `Click ${bestNode.label} to block incoming Probes.`
+          : `Click ${bestNode.label} now before faster Runners break through.`;
+      return {
+        level: "warn",
+        label: "WARNING",
+        text: `${state.firewallsLeft} Firewall${state.firewallsLeft === 1 ? "" : "s"} unused. ${laneHint}`,
+      };
+    }
+
+    if (state.timeRemaining !== null && state.timeRemaining <= 30 && state.timeRemaining > 0) {
+      this.lastHintKey = "warn:time";
+      return {
+        level: "warn",
+        label: "WARNING",
+        text: `${Math.ceil(state.timeRemaining)}s left in Level 2. Stay sharp and guard the Core!`,
+      };
+    }
+
+    // 4. SAFE — Defenses holding strong
+    this.lastHintKey = "safe:holding";
     return {
-      level: "danger",
-      text: `Danger! Core is at ${state.coreHp}%. Click a green FW node to move it closer to the Core.`,
+      level: "safe",
+      label: "SAFE",
+      text: `Defense looks strong! All Firewalls are active and Core is at ${state.coreHp}%.`,
     };
   }
+}
 
-  if (state.timeRemaining !== null && state.timeRemaining <= 20 && state.timeRemaining > 0) {
-    return {
-      level: "warn",
-      text: `Only ${Math.ceil(state.timeRemaining)}s left! Keep your strongest Firewall near the Core.`,
-    };
-  }
+const cyberGuardian = new CyberGuardianCoach();
 
-  if (state.coreHp <= 65 && state.firewallsLeft > 0 && bestNode) {
-    return {
-      level: "warn",
-      text: `Watch out! Core is at ${state.coreHp}%. Click ${bestNode.label} to block incoming attacks.`,
-    };
-  }
-
-  if (weakFw) {
-    return {
-      level: "warn",
-      text: `Heads up! Firewall on ${weakFw.label} is almost broken (1 HP). Get ready to guard the Core.`,
-    };
-  }
-
-  if (state.firewallsLeft > 0 && bestNode) {
-    return {
-      level: "tip",
-      text: `Tip: You have ${state.firewallsLeft} Firewall${state.firewallsLeft === 1 ? "" : "s"} left. Click ${bestNode.label} to protect it.`,
-    };
-  }
-
-  return {
-    level: "tip",
-    text: `Great job! All Firewalls are active. Watch the green HP bars and Core Health.`,
-  };
+function getLiveGameHint(state, forceAlternate = false) {
+  return cyberGuardian.evaluate(state, forceAlternate);
 }
 
 function getHelpAgentReply(rawQuestion, liveState = null) {
   const query = String(rawQuestion || "").trim().toLowerCase();
   if (!query) {
-    return "Please type a question about Cyber Defense, or click one of the quick buttons below!";
+    return "Ask me about Cyber Defense, or tap 'What should I do?' for a live hint!";
   }
 
-  // Situation-aware replies for common beginner questions
   if (
     liveState &&
     (query.includes("what should i do") ||
       query.includes("help me win") ||
+      query.includes("get a hint") ||
       query.includes("next step") ||
-      query.includes("where should i"))
+      query.includes("where should i") ||
+      query.includes("strategy"))
   ) {
-    const hint = getLiveGameHint(liveState);
-    if (hint) {
-      return hint.text;
-    }
+    const hint = cyberGuardian.evaluate(liveState, true);
+    return `[${hint.label}] ${hint.text}`;
   }
 
   if (query.includes("stop enemies") || query.includes("block enemies")) {
-    const bestNode = liveState ? findBestNodeToProtect(liveState) : null;
+    const bestNode = liveState ? cyberGuardian.findBestNode(liveState) : null;
     if (bestNode && liveState.firewallsLeft > 0) {
-      return `Click blue node ${bestNode.label} to place a Firewall. Enemies stop when they hit a green FW node.`;
+      return `Click blue node ${bestNode.label} now to place a green Firewall. Enemies stop when they hit it!`;
     }
-    return "Click any blue Relay node (R) to place a green Firewall (FW). Enemies get blocked when they hit it and give you points!";
+    return "Click any blue Relay node (R) to place a green Firewall (FW). Enemies get blocked and give you points!";
   }
 
   let bestTopic = null;
@@ -186,5 +290,5 @@ function getHelpAgentReply(rawQuestion, liveState = null) {
     return bestTopic.answer;
   }
 
-  return "I can only help with Cyber Defense gameplay! Try asking about firewall placement, network nodes, controls, enemies, scoring, or how to beat Level 1 and Level 2.";
+  return "I'm Cyber Guardian, so I can only help with this game! Ask about firewalls, nodes, enemies, controls, scoring, Level 1, or Level 2.";
 }

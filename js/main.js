@@ -32,7 +32,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const helpAgentModal = document.getElementById("helpAgentModal");
   const closeHelpBtn = document.getElementById("closeHelpBtn");
   const hintsToggleBtn = document.getElementById("hintsToggleBtn");
+  const getHintBtn = document.getElementById("getHintBtn");
   const helpAlertToast = document.getElementById("helpAlertToast");
+  const helpAlertBadge = document.getElementById("helpAlertBadge");
   const helpAlertText = document.getElementById("helpAlertText");
   const helpChatMessages = document.getElementById("helpChatMessages");
   const helpChatForm = document.getElementById("helpChatForm");
@@ -98,6 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       coreHp: engine.coreHp,
       firewallsLeft: engine.firewallsLeft,
       firewallBudget: engine.levelData ? engine.levelData.firewallBudget : 3,
+      threatDamage: engine.levelData ? engine.levelData.threatDamage : 15,
       timeRemaining: engine.timeRemaining,
       nodes: engine.nodes,
       threats: engine.threats,
@@ -106,22 +109,42 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateHelpToast() {
-    if (!helpAlertToast || !helpAlertText) return;
-    if (!hintsEnabled || !inGameplay || typeof engine === "undefined" || engine.outcome) {
-      helpAlertToast.classList.add("hidden");
-      return;
+    try {
+      if (!helpAlertToast || !helpAlertText) return;
+      if (!hintsEnabled || !inGameplay || typeof engine === "undefined" || engine.outcome) {
+        helpAlertToast.classList.add("hidden");
+        return;
+      }
+      const hint = getLiveGameHint(getLiveEngineState());
+      if (!hint) {
+        helpAlertToast.classList.add("hidden");
+        return;
+      }
+      if (helpAlertBadge) {
+        helpAlertBadge.textContent = hint.label || "SAFE";
+      }
+      helpAlertText.textContent = hint.text;
+      helpAlertToast.classList.remove("hidden", "alert-safe", "alert-tip", "alert-warn", "alert-danger", "alert-critical");
+      helpAlertToast.classList.add(`alert-${hint.level}`);
+    } catch {
+      // Keep the game fully playable even if the coach encounters an error
     }
-    const hint = getLiveGameHint(getLiveEngineState());
-    if (!hint) {
-      helpAlertToast.classList.add("hidden");
-      return;
-    }
-    helpAlertText.textContent = hint.text;
-    helpAlertToast.classList.remove("hidden", "alert-tip", "alert-warn", "alert-danger");
-    helpAlertToast.classList.add(`alert-${hint.level}`);
   }
 
-  window.setInterval(updateHelpToast, 1200);
+  window.setInterval(updateHelpToast, 1000);
+
+  if (getHintBtn) {
+    getHintBtn.addEventListener("click", () => {
+      try {
+        const hint = getLiveGameHint(getLiveEngineState(), true);
+        if (hint) {
+          appendHelpMessage(`[${hint.label}] ${hint.text}`, "bot");
+        }
+      } catch {
+        appendHelpMessage("Keep guarding the blue Relay nodes near the Core!", "bot");
+      }
+    });
+  }
 
   if (hintsToggleBtn) {
     hintsToggleBtn.addEventListener("click", () => {

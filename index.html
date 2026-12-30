@@ -415,7 +415,7 @@
       </div>
 
       <div class="controls">
-        <button id="helpBtn" class="btn btn-secondary" type="button" title="Open Cyber Defense Help Agent">Help</button>
+        <button id="helpBtn" class="btn btn-secondary" type="button" title="Ask Cyber Guardian Coach">Ask Guardian</button>
         <button id="autoplayBtn" class="btn btn-secondary" type="button" title="Toggle AI Autoplay">Autoplay: OFF</button>
         <button id="musicToggleBtn" class="btn btn-secondary" type="button" title="Toggle background music">Music: ON</button>
         <button id="sfxToggleBtn" class="btn btn-secondary" type="button" title="Toggle sound effects">SFX: ON</button>
@@ -437,31 +437,32 @@
     </footer>
   </div>
 
-  <!-- Smart Non-Blocking Help Alert Toast -->
+  <!-- Smart Non-Blocking Cyber Guardian Alert Toast -->
   <div id="helpAlertToast" class="help-alert-toast hidden" role="status" aria-live="polite">
-    <span id="helpAlertDot" class="help-alert-dot" aria-hidden="true"></span>
+    <span id="helpAlertBadge" class="guardian-badge">SAFE</span>
     <span id="helpAlertText">Tip: Click a blue Relay node to place a Firewall.</span>
   </div>
 
-  <!-- Interactive Cyber Defense Help Agent Panel -->
+  <!-- Interactive Cyber Guardian Coach Panel -->
   <aside id="helpAgentModal" class="help-agent-panel hidden" role="dialog" aria-modal="false" aria-labelledby="helpAgentTitle">
     <div class="help-agent-header">
       <div class="help-agent-brand">
         <span class="pulse-dot" aria-hidden="true"></span>
         <div>
-          <h2 id="helpAgentTitle">Help Agent</h2>
-          <small>Smart tips &amp; answers for Levels 1 &amp; 2</small>
+          <h2 id="helpAgentTitle">Cyber Guardian</h2>
+          <small>Real-time game coach (rule-based)</small>
         </div>
       </div>
       <div class="help-header-actions">
+        <button id="getHintBtn" class="btn btn-primary help-close-btn" type="button" title="Get a live hint right now">Get a Hint</button>
         <button id="hintsToggleBtn" class="btn btn-secondary help-close-btn" type="button" title="Turn automatic hints ON or OFF">Hints: ON</button>
-        <button id="closeHelpBtn" class="btn btn-secondary help-close-btn" type="button" aria-label="Close Help Agent">Close</button>
+        <button id="closeHelpBtn" class="btn btn-secondary help-close-btn" type="button" aria-label="Close Cyber Guardian">Close</button>
       </div>
     </div>
 
     <div id="helpChatMessages" class="help-chat-messages" aria-live="polite">
       <div class="chat-msg chat-bot">
-        Hi Defender! I'm your Cyber Defense Help Agent. Ask me any question about Level 1 or Level 2, or pick a suggestion below.
+        Hi Defender! I'm <strong>Cyber Guardian</strong>. I watch your Core Health, Firewalls, and enemies in real time. Tap <em>Get a Hint</em> or ask me anything below!
       </div>
     </div>
 
